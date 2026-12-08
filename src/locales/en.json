@@ -293,6 +293,14 @@
     "welcomeBack": "Welcome back!",
     "initialGreeting": "Hello! I'm Med, Mohamed's AI assistant. Ask me anything about his skills, experience, or projects.",
     "placeholder": "Ask Med about projects, ML, PFE...",
-    "agentBubble": "I'm Med, Mohamed's AI Assistant — click to chat!"
+    "agentBubble": "I'm Med, Mohamed's AI Assistant — click to chat!",
+    "guide": {
+      "hero": "Back at the start! Scroll down, I'll show you around 👇",
+      "experiences": "This is Mohamed's journey: studies and experience 🎓",
+      "projects": "The fun part! Click a project to watch its demo 🎬",
+      "skills": "Here's his tech stack: AI, ML, Big Data and more ⚙️",
+      "faq": "Quick answers to common questions. Or just ask me! 💬",
+      "reach-out": "Liked what you saw? Get in touch with Mohamed here ✉️"
+    }
   }
 }

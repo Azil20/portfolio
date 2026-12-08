@@ -1394,6 +1394,7 @@ export default function Home() {
                     poster={activeDemoProject.demoPoster}
                     controls
                     autoPlay
+                    muted
                     playsInline
                     className="demo-html5-video"
                   >

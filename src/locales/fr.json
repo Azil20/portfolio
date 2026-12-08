@@ -293,6 +293,14 @@
     "welcomeBack": "Bienvenue de retour !",
     "initialGreeting": "Bonjour ! Je suis Med, l'assistant IA de Mohamed. Posez-moi vos questions sur ses compétences, son parcours ou ses projets.",
     "placeholder": "Posez une question à Med sur les projets, le PFE...",
-    "agentBubble": "Je suis Med, l'agent IA de Mohamed — cliquez pour discuter !"
+    "agentBubble": "Je suis Med, l'agent IA de Mohamed — cliquez pour discuter !",
+    "guide": {
+      "hero": "Retour au début ! Descendez, je vous fais la visite 👇",
+      "experiences": "Voici le parcours de Mohamed : études et expériences 🎓",
+      "projects": "La partie sympa ! Cliquez sur un projet pour voir sa démo 🎬",
+      "skills": "Sa stack technique : IA, ML, Big Data et plus ⚙️",
+      "faq": "Les réponses aux questions fréquentes. Ou demandez-moi ! 💬",
+      "reach-out": "Ça vous a plu ? Contactez Mohamed ici ✉️"
+    }
   }
 }

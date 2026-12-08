@@ -16,6 +16,25 @@ import type {
 
 type SleepStage = 'awake' | 'fireflies' | 'sleeping' | 'waking' | 'fetching_book' | 'reading' | 'closing_book' | 'running_back';
 
+// One-shot "alive" gestures layered on top of the head's base pose.
+// Deliberately calm and composed: slow nods, a thoughtful tilt, a measured look around.
+type ReactionType = 'nod' | 'tilt' | 'point' | 'peek';
+type ReactionState = { type: ReactionType | null; start: number };
+
+const REACTION_DURATION: Record<ReactionType, number> = {
+  nod: 1.4,
+  tilt: 2.2,
+  point: 2.6,
+  peek: 3.2
+};
+
+// Smooth ease used by every gesture so nothing snaps
+const easeInOut = (x: number) => (x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2);
+
+// Page sections the guide walks the visitor through, in scroll order
+const GUIDE_SECTIONS = ['hero', 'experiences', 'projects', 'skills', 'faq', 'reach-out'] as const;
+type GuideSection = typeof GUIDE_SECTIONS[number];
+
 // 3D Extruded and Beveled letter "Z" geometry matching the 3D chrome model
 function createZGeometry() {
   const shape = new THREE.Shape();
@@ -121,8 +140,14 @@ function Face({
   isThinking = false,
   isSpeaking = false,
   chromeMaterial,
-  isMobile
+  isMobile,
+  reactionRef,
+  scrollVelRef,
+  presentDirRef
 }: {
+  reactionRef: React.MutableRefObject<ReactionState>;
+  scrollVelRef: React.MutableRefObject<number>;
+  presentDirRef: React.MutableRefObject<number>;
   mousePosRef: React.MutableRefObject<{ x: number, y: number }>;
   sleepStage: SleepStage;
   fireflyProgressRef: React.MutableRefObject<number>;
@@ -135,6 +160,7 @@ function Face({
   isMobile: boolean;
 }) {
   const groupRef = useRef<THREE.Group>(null);
+  const fxRef = useRef<THREE.Group>(null);
   const leftEyeRef = useRef<THREE.Mesh>(null);
   const rightEyeRef = useRef<THREE.Mesh>(null);
   const mouthRef = useRef<THREE.Mesh>(null);
@@ -184,6 +210,61 @@ function Face({
     const isRunningBack = sleepStage === 'running_back';
     const p = fireflyProgressRef.current;
     const t = state.clock.getElapsedTime();
+
+    // ---- "Alive" layer: scroll lean + one-shot gestures on an outer wrapper group ----
+    const canReact = sleepStage === 'awake' && !isThinking && !isSpeaking;
+    const reaction = reactionRef.current;
+    let reactE = -1; // normalized progress of the active gesture, -1 when none
+    if (reaction.type) {
+      reactE = (performance.now() - reaction.start) / 1000 / REACTION_DURATION[reaction.type];
+      if (reactE >= 1 || !canReact) {
+        reaction.type = null;
+        reactE = -1;
+      }
+    }
+    // scroll velocity decays smoothly back to rest
+    scrollVelRef.current *= 0.92;
+    const scrollLean = canReact ? THREE.MathUtils.clamp(scrollVelRef.current * 0.00018, -0.16, 0.16) : 0;
+
+    if (fxRef.current) {
+      let fxYaw = 0;
+      let fxPitch = scrollLean; // glances down while scrolling down, up while scrolling up
+      let fxRoll = 0;
+      if (reactE >= 0) {
+        const e = reactE;
+        // in-hold-out envelope: eases in, holds, eases back out
+        const env = e < 0.25 ? easeInOut(e / 0.25) : e > 0.75 ? easeInOut((1 - e) / 0.25) : 1;
+        switch (reaction.type) {
+          case 'nod':
+            // a single, composed acknowledging nod
+            fxPitch += Math.sin(easeInOut(e) * Math.PI) * 0.16;
+            break;
+          case 'tilt':
+            // thoughtful head tilt, as if considering what the visitor is looking at
+            fxRoll += 0.16 * env;
+            fxPitch += -0.05 * env;
+            break;
+          case 'point': {
+            // turns calmly toward the page content as if presenting it
+            const dir = presentDirRef.current;
+            fxYaw += 0.5 * dir * env;
+            fxPitch += 0.06 * env;
+            fxRoll += -0.05 * dir * env;
+            break;
+          }
+          case 'peek': {
+            // measured look around: one side, the other, then back to the visitor
+            fxYaw += Math.sin(easeInOut(e) * Math.PI * 2) * 0.38;
+            fxPitch += -0.06 * Math.sin(e * Math.PI);
+            break;
+          }
+        }
+      }
+      const k = 0.08; // slow follow = calm, weighty motion
+      fxRef.current.rotation.y = THREE.MathUtils.lerp(fxRef.current.rotation.y, fxYaw, k);
+      fxRef.current.rotation.x = THREE.MathUtils.lerp(fxRef.current.rotation.x, fxPitch, k);
+      fxRef.current.rotation.z = THREE.MathUtils.lerp(fxRef.current.rotation.z, fxRoll, k);
+    }
 
     if (groupRef.current) {
       // Floating animation
@@ -504,6 +585,15 @@ function Face({
         targetMouthY = 0.06;
         targetMouthX = 0.45;
         targetMouthZ = 0.15;
+      } else if (reactE >= 0 && reaction.type === 'point') {
+        // speaks softly while presenting a section
+        targetMouthY = 0.13 + Math.abs(Math.sin(t * 7)) * 0.1;
+        targetMouthX = 0.62;
+        targetMouthZ = 0.2;
+      } else if (reactE >= 0 && reaction.type === 'nod') {
+        // calm, closed confident smile
+        targetMouthY = 0.11;
+        targetMouthX = 0.7;
       } else if (isMobile) {
         // Cheerful, energetic pleasant smile on mobile
         targetMouthY = 0.14 + Math.abs(Math.sin(t * 2.8)) * 0.02;
@@ -524,6 +614,7 @@ function Face({
   }), []);
 
   return (
+    <group ref={fxRef}>
     <group ref={groupRef}>
       {/* Head */}
       <Sphere args={[1, 64, 64]} scale={[1, 1.05, 1]} material={chromeMaterial} />
@@ -688,6 +779,7 @@ function Face({
           <meshStandardMaterial color="#dc2626" roughness={0.4} />
         </Box>
       </group>
+    </group>
     </group>
   );
 }
@@ -1113,6 +1205,23 @@ export default function Chatbot() {
   const [scaredCursorPos, setScaredCursorPos] = useState<{ x: number; y: number } | undefined>();
   const cursorScreenPosRef = useRef<{ x: number; y: number }>({ x: window.innerWidth / 2, y: window.innerHeight / 2 });
 
+  // "Alive" layer: one-shot gestures + scroll lean, read by Face every frame
+  const reactionRef = useRef<ReactionState>({ type: null, start: 0 });
+  const scrollVelRef = useRef(0);
+  const reducedMotionRef = useRef(
+    typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+  // True while a "welcome back" bubble is up, so guide bubbles never cover it
+  const welcomeBackActiveRef = useRef(false);
+
+  // Med stays in his corner, so the page content is always to his left
+  const presentDirRef = useRef(-1);
+
+  const triggerReaction = (type: ReactionType) => {
+    if (reducedMotionRef.current) return;
+    if (sleepStageRef.current !== 'awake') return;
+    reactionRef.current = { type, start: performance.now() };
+  };
 
 
   const [messages, setMessages] = useState<Message[]>([
@@ -1170,12 +1279,26 @@ export default function Chatbot() {
   };
 
   const triggerWelcomeBack = (msg: string) => {
+    welcomeBackActiveRef.current = true;
+    setWelcomeBubbleText(msg);
+    setShowWelcomeBubble(true);
+    if (welcomeBubbleTimeoutRef.current) clearTimeout(welcomeBubbleTimeoutRef.current);
+    welcomeBubbleTimeoutRef.current = setTimeout(() => {
+      welcomeBackActiveRef.current = false;
+      setShowWelcomeBubble(false);
+      setWelcomeBubbleText('');
+    }, 3500);
+  };
+
+  // Guide bubble: Med points at the section the visitor just scrolled into
+  const showGuideBubble = (msg: string) => {
     setWelcomeBubbleText(msg);
     setShowWelcomeBubble(true);
     if (welcomeBubbleTimeoutRef.current) clearTimeout(welcomeBubbleTimeoutRef.current);
     welcomeBubbleTimeoutRef.current = setTimeout(() => {
       setShowWelcomeBubble(false);
-    }, 3500);
+      setWelcomeBubbleText('');
+    }, 4200);
   };
 
   const resetTimeout = (delay = 4000) => {
@@ -1404,6 +1527,116 @@ export default function Chatbot() {
       if (wakeTimeoutRef.current) clearTimeout(wakeTimeoutRef.current);
       if (bookTimeoutRef.current) clearTimeout(bookTimeoutRef.current);
       if (welcomeBubbleTimeoutRef.current) clearTimeout(welcomeBubbleTimeoutRef.current);
+    };
+  }, []);
+
+  // ---- Alive: spontaneous idle gestures while the visitor is on the page ----
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    const IDLE_GESTURES: ReactionType[] = ['peek', 'tilt', 'nod', 'peek'];
+    const schedule = () => {
+      timer = setTimeout(() => {
+        if (
+          !isOpenRef.current &&
+          !reactionRef.current.type &&
+          document.visibilityState === 'visible'
+        ) {
+          triggerReaction(IDLE_GESTURES[Math.floor(Math.random() * IDLE_GESTURES.length)]);
+        }
+        schedule();
+      }, 6500 + Math.random() * 5000);
+    };
+    schedule();
+    return () => clearTimeout(timer);
+  }, []);
+
+  // ---- Alive: react to what the visitor does (scroll lean, clicks, hovering Med) ----
+  useEffect(() => {
+    let lastY = window.scrollY;
+    const handleScroll = () => {
+      const dy = window.scrollY - lastY;
+      lastY = window.scrollY;
+      scrollVelRef.current = THREE.MathUtils.clamp(scrollVelRef.current + dy * 2, -1500, 1500);
+    };
+    const handleClick = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (!target || target.closest('.chatbot-container')) return;
+      if (target.closest('a, button, [role="button"]')) triggerReaction('nod');
+    };
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    window.addEventListener('click', handleClick);
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('click', handleClick);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (isHoveringCanvas && !isOpen) triggerReaction('tilt');
+  }, [isHoveringCanvas]);
+
+  // ---- Guide: Med presents each section as the visitor scrolls into it ----
+  useEffect(() => {
+    const visited = new Set<GuideSection>(['hero']);
+    let current: GuideSection = 'hero';
+    let lastGuideAt = 0;
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
+    let observer: IntersectionObserver | null = null;
+    let findTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const present = (section: GuideSection, attempt = 0) => {
+      if (retryTimer) clearTimeout(retryTimer);
+      if (current !== section || isOpenRef.current) return;
+      // Wait until Med is awake and any "welcome back" bubble is done
+      if (sleepStageRef.current !== 'awake' || welcomeBackActiveRef.current) {
+        if (attempt < 8) retryTimer = setTimeout(() => present(section, attempt + 1), 600);
+        return;
+      }
+      const firstVisit = !visited.has(section);
+      visited.add(section);
+      const now = performance.now();
+      if (firstVisit || (section === 'hero' && now - lastGuideAt > 8000)) {
+        lastGuideAt = now;
+        setShowAgentBubble(false);
+        // i18n.t (not the captured t) so the bubble follows a language switch
+        showGuideBubble(i18n.t(`chatbot.guide.${section}`));
+        triggerReaction(section === 'hero' ? 'tilt' : section === 'reach-out' ? 'nod' : 'point');
+      } else {
+        triggerReaction('nod');
+      }
+    };
+
+    const attach = (tries = 0) => {
+      const els = GUIDE_SECTIONS
+        .map((id) => document.getElementById(id))
+        .filter((el): el is HTMLElement => Boolean(el));
+      if (els.length === 0) {
+        if (tries < 10) findTimer = setTimeout(() => attach(tries + 1), 800);
+        return;
+      }
+      observer = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (!entry.isIntersecting) continue;
+            const id = entry.target.id as GuideSection;
+            if (id === current) continue;
+            current = id;
+            // Small settle delay so fast flicks through the page don't spam bubbles
+            if (retryTimer) clearTimeout(retryTimer);
+            retryTimer = setTimeout(() => present(id), 450);
+          }
+        },
+        // A section is "current" when it crosses the middle band of the viewport
+        { rootMargin: '-45% 0px -45% 0px' }
+      );
+      els.forEach((el) => observer!.observe(el));
+    };
+    attach();
+
+    return () => {
+      observer?.disconnect();
+      if (retryTimer) clearTimeout(retryTimer);
+      if (findTimer) clearTimeout(findTimer);
     };
   }, []);
 
@@ -1658,7 +1891,7 @@ export default function Chatbot() {
 
         {/* Speech / Welcome back bubble on laptop and mobile */}
         {!isOpen && (showWelcomeBubble || showAgentBubble) && (
-          <div className="chatbot-welcome-bubble">
+          <div className="chatbot-welcome-bubble" role="status" aria-live="polite">
             {welcomeBubbleText || t('chatbot.tapToChat', 'Chat with Med')}
           </div>
         )}
@@ -1690,6 +1923,9 @@ export default function Chatbot() {
               isSpeaking={isBotSpeaking}
               chromeMaterial={chromeMaterial}
               isMobile={isMobile}
+              reactionRef={reactionRef}
+              scrollVelRef={scrollVelRef}
+              presentDirRef={presentDirRef}
             />
             {/* Real-time 3D Royal-Blue Point Light reflecting across chrome head when cursor hovers */}
             <CursorModelLight active={isHoveringCanvas} />
