@@ -1,4 +1,4 @@
-export const EMAIL = 'ailmohamed@outlook.com';
+export const EMAIL = 'azilmohamed@outlook.com';
 export const PHONE = '+212 689 448 142';
 export const PHONE_HREF = 'tel:+212689448142';
 export const GITHUB_URL = 'https://github.com/Azil20';

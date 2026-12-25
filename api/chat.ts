@@ -28,7 +28,7 @@ PROFILE
 - Looking for a final-year internship (PFE) from February 2027 as AI, Machine Learning or Big Data engineer.
 - Born June 10, 2004 in Morocco. Work out the age from today's date.
 - Lives in Rabat, Morocco. The university is in Kenitra.
-- Email ailmohamed@outlook.com, phone +212 689 448 142
+- Email azilmohamed@outlook.com, phone +212 689 448 142
 - LinkedIn https://www.linkedin.com/in/mohamed-azil-3b303b365/ , GitHub https://github.com/Azil20
 
 EDUCATION
