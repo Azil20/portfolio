@@ -1,7 +1,8 @@
 
 import { lazy, Suspense, useState, useEffect } from 'react';
 import { MotionConfig } from 'framer-motion';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { BrowserRouter as Router, Navigate, Routes, Route } from 'react-router-dom';
 import Navigation from './components/Navigation';
 import Home from './pages/Home';
 import NotFound from './pages/NotFound';
@@ -10,6 +11,7 @@ const TargetCursor = lazy(() => import('./components/TargetCursor'));
 const Chatbot = lazy(() => import('./components/Chatbot'));
 
 function DeferredChatbot() {
+  const { t } = useTranslation();
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -24,7 +26,7 @@ function DeferredChatbot() {
     const cleanup = () => {
       if (timer) clearTimeout(timer);
       if (idleId && typeof window !== 'undefined' && 'cancelIdleCallback' in window) {
-        (window as any).cancelIdleCallback(idleId);
+        window.cancelIdleCallback(idleId);
       }
       window.removeEventListener('scroll', load);
       window.removeEventListener('pointerdown', load);
@@ -54,14 +56,8 @@ function DeferredChatbot() {
           type="button"
           className="chatbot-canvas-wrapper"
           onClick={() => setReady(true)}
-          aria-label="Open AI Assistant"
-          title="Click to chat with Med"
-          style={{ 
-            zIndex: 1000, 
-            background: 'transparent',
-            border: 'none',
-            cursor: 'pointer'
-          }}
+          aria-label={t('chatbot.open')}
+          title={t('chatbot.open')}
         >
           <div className="chatbot-placeholder-bubble" style={{
             width: '64px',
@@ -96,6 +92,7 @@ function DeferredChatbot() {
 }
 
 function App() {
+  const { t } = useTranslation();
   const [enableDesktopCursor, setEnableDesktopCursor] = useState(false);
 
   useEffect(() => {
@@ -108,7 +105,7 @@ function App() {
   return (
     <MotionConfig reducedMotion="user">
     <Router>
-      <a className="skip-link" href="#top">Skip to content</a>
+      <a className="skip-link" href="#top">{t('nav.skip')}</a>
       {enableDesktopCursor && (
         <Suspense fallback={null}>
           <TargetCursor
@@ -123,7 +120,7 @@ function App() {
       <Navigation />
       <Routes>
         <Route path="/" element={<Home />} />
-        <Route path="/about" element={<Home />} />
+        <Route path="/about" element={<Navigate to="/" replace />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
       <DeferredChatbot />

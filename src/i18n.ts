@@ -3,33 +3,39 @@ import { initReactI18next } from 'react-i18next';
 
 import enTranslation from './locales/en.json';
 import frTranslation from './locales/fr.json';
+import { EMAIL, PHONE } from './data/profile';
 
-const savedLang = (typeof window !== 'undefined' && localStorage.getItem('portfolio_lang')) || 'en';
+const STORAGE_KEY = 'portfolio_lang';
 
-i18n
-  .use(initReactI18next)
-  .init({
-    resources: {
-      en: { translation: enTranslation },
-      fr: { translation: frTranslation }
-    },
-    lng: savedLang,
-    fallbackLng: 'en',
-    interpolation: {
-      escapeValue: false
-    }
-  });
-
-if (typeof document !== 'undefined') {
-  document.documentElement.lang = savedLang;
+function initialLanguage(): 'en' | 'fr' {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved === 'en' || saved === 'fr') return saved;
+  } catch {
+    // storage blocked: use the browser language
+  }
+  return navigator.language.toLowerCase().startsWith('fr') ? 'fr' : 'en';
 }
 
-i18n.on('languageChanged', (lng) => {
-  if (typeof document !== 'undefined') {
-    document.documentElement.lang = lng;
-  }
-  if (typeof window !== 'undefined') {
-    localStorage.setItem('portfolio_lang', lng);
+const lng = initialLanguage();
+document.documentElement.lang = lng;
+
+i18n.use(initReactI18next).init({
+  resources: {
+    en: { translation: enTranslation },
+    fr: { translation: frTranslation }
+  },
+  lng,
+  fallbackLng: 'en',
+  interpolation: { escapeValue: false, defaultVariables: { email: EMAIL, phone: PHONE } }
+});
+
+i18n.on('languageChanged', (next) => {
+  document.documentElement.lang = next;
+  try {
+    localStorage.setItem(STORAGE_KEY, next);
+  } catch {
+    // storage blocked: the choice lasts for this visit only
   }
 });
 

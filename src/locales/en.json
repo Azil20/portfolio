@@ -5,22 +5,29 @@
     "skills": "Skills",
     "faq": "FAQ",
     "contact": "Contact",
-    "lang_toggle": "FR",
-    "lang_tooltip": "Passer en Français"
+    "main": "Main",
+    "menu_open": "Open menu",
+    "menu_close": "Close menu",
+    "theme_dark": "Switch to dark mode",
+    "theme_light": "Switch to light mode",
+    "language": "Language",
+    "skip": "Skip to content"
   },
   "hero": {
-    "status": "Seeking PFE Internship (Feb 2027) • Master 2 Big Data & AI",
-    "description": "Final year Master's student (M2) in Big Data, Artificial Intelligence, and Advanced Applications at Ibn Tofail University (FSK Kenitra). Specializing in designing Machine Learning models, NLP, and distributed data architectures.",
-    "birthBadge": "Born June 10, 2004 (10/06/2004)",
-    "locationBadge": "Morocco (Rabat)",
-    "educationBadge": "Master 2 Big Data & AI",
-    "explore": "Explore Projects",
-    "contact": "Contact Me"
+    "status": "Looking for a PFE internship from February 2027",
+    "description": "I'm a final-year Master's student in Big Data and AI at Ibn Tofail University in Kenitra, Morocco. I build machine learning models, language tools and the data pipelines that feed them.",
+    "explore": "See my projects",
+    "contact": "Contact me",
+    "cv": "Download CV",
+    "cv_en": "English",
+    "cv_fr": "French",
+    "index_label": "Projects at a glance",
+    "scroll": "Scroll to my journey"
   },
   "journey": {
     "eyebrow": "01 / Journey",
     "title": "Education & Experience",
-    "description": "Academic rigor in Master 2 Big Data & AI at Ibn Tofail University (FSK) paired with solid hands-on experience in systems administration, networking, and software engineering.",
+    "description": "A Master's in Big Data and AI, built on systems and networks training and two internships.",
     "filters": {
       "all": "Full Journey",
       "education": "Education",
@@ -29,10 +36,10 @@
     "items": {
       "m2": {
         "categoryLabel": "Education (M2)",
-        "period": "2024 — Present",
+        "period": "2025 — Present",
         "role": "Master in Big Data, Artificial Intelligence and Advanced Applications (M2)",
         "institution": "Faculty of Sciences (FSK), Ibn Tofail University — Kenitra",
-        "description": "Advanced design of Machine Learning, Deep Learning, NLP (Transformers) and distributed data architectures. Distributed computing with Hadoop and Spark, developing production-grade AI pipelines with PyTorch and Scikit-Learn.",
+        "description": "Machine learning, deep learning and NLP with Transformers, plus distributed data architectures. Distributed and parallel computing with Hadoop and Spark, AI pipelines with PyTorch and Scikit-Learn.",
         "pfeSkill": "Seeking PFE 2027"
       },
       "abhoer": {
@@ -77,131 +84,265 @@
         "skillTelecom": "Telecommunications",
         "skillSec": "Cybersecurity"
       }
+    },
+    "certifications": {
+      "title": "Certifications",
+      "db": "Oracle AI Database Foundations Associate",
+      "cloud": "Oracle Cloud Infrastructure AI Foundations Associate"
     }
   },
   "projects": {
     "eyebrow": "02 / Works",
     "title": "Selected Projects",
-    "description": "Click any project card to inspect its full production architecture, data pipeline, and system design.",
-    "view_architecture": "View System Architecture",
-    "close_architecture": "Close Architecture",
-    "architecture_title": "System Architecture & Engineering Design",
-    "pipeline_heading": "End-to-End Pipeline & Data Flow",
-    "pillars_heading": "Engineering Highlights & Benchmarks",
+    "description": "Open a project to see how it works, what I did on it and the code behind it.",
+    "open": "Open project",
+    "close": "Close project",
+    "github": "View code on GitHub",
+    "github_label": "{{name}} code on GitHub",
+    "how": "How it works",
+    "facts": "In numbers",
+    "moments": "Jump to a moment",
+    "role": "My part",
+    "video_label": "{{name}} video demo",
+    "illustrated": "Illustrated walkthrough. The interface is redrawn, the training curves are real.",
+    "screenshot": "Screenshot of the public page.",
     "items": {
       "bma": {
-        "title": "BMA — Multilingual AI Mental Health Companion",
-        "badge": "NLP & Generative AI",
-        "description": "Hybrid conversational system combining a fine-tuned DistilBERT classifier (intents & emotions) with a generative Google Gemini model featuring automated multi-model fallback for high availability.",
-        "multilingualTag": "Multilingual (Arabic, FR, EN)",
-        "highlights": "Priority distress signal detection with emergency routing (lines 15/3114) • Full trilingual support (Arabic, French, English)",
-        "archOverview": "A resilient hybrid AI architecture integrating local edge NLP classification for rapid distress screening with an intelligent multi-model cloud fallback mechanism to guarantee continuous, empathetic conversation support.",
+        "title": "BMA",
+        "tagline": "A mental health chatbot in three languages",
+        "badge": "NLP and generative AI",
+        "team": "Team of three",
+        "description": "It checks every message for signs of crisis before anything else, reads the intent and emotion behind it, and answers in Arabic, French or English.",
+        "role": "Built with two classmates as a team project.",
         "steps": [
-          { "title": "Trilingual Input & Script Normalization", "desc": "Preprocesses user queries in Arabic (with diacritic handling), French, and English with token length gating." },
-          { "title": "DistilBERT Intent & Distress Classifier", "desc": "Fine-tuned PyTorch DistilBERT model running on low-latency inference (<45ms) to detect emotional state, severity level, and crisis indicators." },
-          { "title": "Safety Interceptor & Emergency Routing", "desc": "Immediate rule-based interceptor that bypasses generative models to dispatch helpline resources (e.g. 3114 / SOS) if acute distress is detected." },
-          { "title": "Multi-Model Fallback Generative Engine", "desc": "Calls Google Gemini API with automated multi-model cascade (Gemini 2.5 Flash -> Gemini 1.5 Flash -> Local empathetic fallback) for 99.9% resilience." },
-          { "title": "Context Buffer & Zero-PII Session Storage", "desc": "SQLite conversational history with sliding token window and privacy-compliant ephemeral memory." }
+          {
+            "title": "Safety first",
+            "desc": "Each message is checked for crisis signals. If there are any, the reply is a set of emergency numbers and no AI text is generated."
+          },
+          {
+            "title": "Reading the message",
+            "desc": "Two fine-tuned DistilBERT models classify the intent and the emotion."
+          },
+          {
+            "title": "Choosing the answer",
+            "desc": "At 70% confidence or more, the reply comes from a curated set. Below that, Gemini writes it, with other models and a local reply as backup."
+          },
+          {
+            "title": "Keeping a trace",
+            "desc": "Exchanges are logged in SQLite so the team can review them."
+          }
         ],
-        "pillars": [
-          { "label": "Latency", "val": "< 45ms", "desc": "Local PyTorch DistilBERT inference" },
-          { "label": "Availability", "val": "99.9%", "desc": "Automated multi-model API failover" },
-          { "label": "Languages", "val": "3", "desc": "Arabic, French, and English" },
-          { "label": "Safety", "val": "Zero-Lag", "desc": "Instant crisis line interceptor" }
+        "facts": [
+          {
+            "val": "0.99",
+            "label": "weighted F1 for intent, on 1,247 test examples"
+          },
+          {
+            "val": "0.99",
+            "label": "F1 for emotion, on 3,600 test examples"
+          },
+          {
+            "val": "3",
+            "label": "languages: Arabic, French, English"
+          }
+        ],
+        "moments": [
+          "Emotion detected, guided reply",
+          "Crisis message intercepted",
+          "Training curves"
         ]
       },
       "fraudguard": {
-        "title": "FraudGuard — Banking Fraud Detection System",
-        "badge": "Imbalanced ML • Production",
-        "description": "Machine Learning pipeline tailored for highly imbalanced transactions (0.17% fraud rate) with rigorous optimization of PR-AUC and ROC-AUC curves.",
-        "highlights": "Full explainability using SHAP values and a Flask web application for real-time transaction scoring and risk analysis",
-        "archOverview": "An end-to-end Machine Learning pipeline specifically engineered for extreme class imbalance (0.17% fraud rate), featuring cost-sensitive ensemble modeling, PR-AUC optimization, and full regulatory explainability using SHAP values.",
+        "title": "FraudGuard",
+        "tagline": "Finding the 0.17% of card payments that are fraud",
+        "badge": "Imbalanced machine learning",
+        "team": "Solo project",
+        "description": "When almost every transaction is legitimate, a model can look accurate and still miss every fraud. FraudGuard compares four models on that problem and explains its decisions.",
+        "role": "I built all of it, from data preparation to the web app.",
         "steps": [
-          { "title": "High-Throughput Ingestion Stream", "desc": "Ingests incoming credit card transactions (PCA features V1-V28, normalized amounts, time deltas)." },
-          { "title": "Preprocessing & Robust Scaling", "desc": "RobustScaler transforms heavily skewed transaction amounts while filtering financial outliers." },
-          { "title": "Class Imbalance Resampling (SMOTE-ENN)", "desc": "Combines Synthetic Minority Oversampling (SMOTE) with Edited Nearest Neighbors (ENN) to resolve the severe 0.17% imbalance without overfitting." },
-          { "title": "Cost-Sensitive Ensemble Classifier", "desc": "XGBoost & LightGBM ensemble tuned with custom asymmetric penalty matrix to penalize false negatives (missed frauds) 50x heavier than false positives." },
-          { "title": "SHAP Explainability & REST API Scoring", "desc": "Real-time TreeExplainer computes Shapley feature contributions in <25ms, returning fraud risk scores and top risk factors to banking auditors." }
+          {
+            "title": "Preparing the data",
+            "desc": "Time and amount are standardised, then the data is split 80/20 with the same share of fraud on each side."
+          },
+          {
+            "title": "Rebalancing",
+            "desc": "SMOTE creates synthetic fraud examples so the models have enough to learn from."
+          },
+          {
+            "title": "Comparing models",
+            "desc": "Logistic Regression, Random Forest, XGBoost and Isolation Forest are compared by ROC-AUC."
+          },
+          {
+            "title": "Explaining",
+            "desc": "SHAP shows which variables push a transaction towards fraud."
+          },
+          {
+            "title": "Using it",
+            "desc": "A Flask app scores a transaction and keeps the history in SQLite."
+          }
         ],
-        "pillars": [
-          { "label": "PR-AUC", "val": "0.88+", "desc": "Optimized on 0.17% rare fraud events" },
-          { "label": "Scoring Speed", "val": "< 25ms", "desc": "Flask REST API real-time scoring" },
-          { "label": "Auditability", "val": "100%", "desc": "Full explainability via SHAP values" },
-          { "label": "Cost Matrix", "val": "50:1", "desc": "Heavy penalty on false negatives" }
+        "facts": [
+          {
+            "val": "284,807",
+            "label": "transactions in the dataset"
+          },
+          {
+            "val": "0.17%",
+            "label": "of them are fraud"
+          },
+          {
+            "val": "4",
+            "label": "models compared"
+          }
+        ],
+        "moments": [
+          "A transaction is submitted",
+          "Flagged as fraud at 74.7%",
+          "A normal one scores 1.3%",
+          "History dashboard",
+          "Pipeline report"
         ]
       },
       "intelej": {
-        "title": "IntelEJ Medical Center — Healthcare Platform & AI Assistant",
-        "badge": "Healthcare AI • Enterprise",
-        "description": "Full-stack medical platform with role-based access control dashboards (Doctor and Patient portals) and automated online appointment management.",
-        "highlights": "Integration of Al-Rāzī intelligent assistant for pre-diagnosis and request triage in Arabic, French, and English",
-        "archOverview": "A full-stack clinical platform powered by React 18, Supabase, and Postgres Row Level Security, integrated with the Al-Rāzī intelligent medical triage assistant for symptom intake and appointment automation.",
+        "title": "IntelEJ",
+        "tagline": "A medical centre app with a local AI assistant",
+        "badge": "Healthcare web app",
+        "team": "Two-person project",
+        "description": "Patients book appointments and doctors follow them from their own dashboards. The Al-Rāzī assistant runs on a local model, so questions stay on the machine.",
+        "role": "Built by two people.",
         "steps": [
-          { "title": "Role-Based Client Portals (React 18)", "desc": "Dedicated interfaces for Patients (symptoms intake, appointments, history) and Doctors (clinical queue, calendar, triage summary)." },
-          { "title": "Al-Rāzī Trilingual Triage Engine", "desc": "Interactive clinical dialogue system in Arabic, French, and English assessing symptom severity and recommending relevant medical specialties." },
-          { "title": "JWT Auth & Postgres Row-Level Security (RLS)", "desc": "Enforces strict HIPAA/GDPR-compliant data segregation so patients only access their own records and doctors only access assigned patient charts." },
-          { "title": "Real-Time WebSocket Sync Engine", "desc": "Supabase real-time channels instantly notifying doctors of incoming consultations and patient slot bookings." },
-          { "title": "Auditing & Structured Intake Storage", "desc": "Relational Postgres schemas storing structured pre-consultation reports to reduce physician intake time by up to 60%." }
+          {
+            "title": "Two spaces",
+            "desc": "Patients and doctors each get a protected dashboard for appointments and prescriptions."
+          },
+          {
+            "title": "Al-Rāzī",
+            "desc": "The assistant talks to a MedLlama2 model served locally by Ollama."
+          },
+          {
+            "title": "Three languages",
+            "desc": "The interface switches between Arabic, French and English."
+          }
         ],
-        "pillars": [
-          { "label": "Security", "val": "Postgres RLS", "desc": "Strict patient-doctor chart segregation" },
-          { "label": "Triage AI", "val": "Al-Rāzī", "desc": "Trilingual pre-diagnosis guidance" },
-          { "label": "Sync Latency", "val": "< 100ms", "desc": "Real-time WebSocket notifications" },
-          { "label": "Intake Gain", "val": "60%", "desc": "Saved on medical intake paperwork" }
-        ]
+        "facts": [
+          {
+            "val": "2",
+            "label": "dashboards: patient and doctor"
+          },
+          {
+            "val": "3",
+            "label": "languages: Arabic, French, English"
+          },
+          {
+            "val": "Local",
+            "label": "AI model, served by Ollama"
+          }
+        ],
+        "moments": []
       },
       "cinematch": {
-        "title": "CineMatch — Hybrid Movie Recommendation System",
-        "badge": "Machine Learning • NLP & SVD",
-        "description": "Hybrid movie recommendation engine combining Content-Based NLP (TF-IDF & Cosine Similarity) and Collaborative Filtering (TruncatedSVD Matrix Factorization) with an interactive Flask web application.",
-        "highlights": "Dual NLP cosine similarity and latent matrix factorization with interactive web portal and dynamic visual evaluation reports",
-        "archOverview": "A hybrid recommendation engine combining Content-Based semantic analysis on TMDB movie metadata with Collaborative Filtering via TruncatedSVD dimensionality reduction, served through an interactive Flask web portal with real-time analytics.",
+        "title": "CineMatch",
+        "tagline": "Film recommendations in two passes",
+        "badge": "Recommender system",
+        "team": "Solo project",
+        "description": "Name a film you like and get five more. A first pass finds similar films from their descriptions, a second one re-ranks them by predicted taste.",
+        "role": "I built all of it. The ratings used by the second pass are simulated, because the film dataset has none.",
         "steps": [
-          { "title": "Data Preprocessing & Feature Engineering", "desc": "Cleans TMDB 5000 movies dataset, combining plot keywords, director, top cast, and genre tags into unified metadata features." },
-          { "title": "Content-Based NLP Vectorization (TF-IDF)", "desc": "Maps movie metadata soup into high-dimensional TF-IDF vector space to compute pairwise semantic cosine similarity scores." },
-          { "title": "Collaborative Filtering via TruncatedSVD", "desc": "Applies Singular Value Decomposition to factorize sparse user-movie interaction matrices and discover latent taste dimensions." },
-          { "title": "Hybrid Scoring & Ranking Engine", "desc": "Blends semantic content affinity and collaborative matrix predictions into an optimized hybrid ranking score." },
-          { "title": "Flask Interactive Portal & Visual Analytics", "desc": "Provides instant search autocompletion, real-time recommendation querying, genre distribution curves, and SVD variance plots." }
+          {
+            "title": "Describing films",
+            "desc": "Each film becomes a TF-IDF vector built from its metadata."
+          },
+          {
+            "title": "First pass",
+            "desc": "Cosine similarity keeps the 50 closest films."
+          },
+          {
+            "title": "Second pass",
+            "desc": "TruncatedSVD with 20 components predicts ratings and re-ranks them to a top 5."
+          },
+          {
+            "title": "When nothing matches",
+            "desc": "If the title is unknown, the search falls back to genres."
+          }
         ],
-        "pillars": [
-          { "label": "Dataset", "val": "5,000+", "desc": "TMDB movies analyzed" },
-          { "label": "Latent Factors", "val": "50+ SVD", "desc": "Matrix decomposition dimensions" },
-          { "label": "Latency", "val": "< 30ms", "desc": "Hybrid recommendation scoring" },
-          { "label": "Architecture", "val": "NLP + SVD", "desc": "Dual content & collaborative engine" }
+        "facts": [
+          {
+            "val": "4,797",
+            "label": "films in the catalogue"
+          },
+          {
+            "val": "50 to 5",
+            "label": "candidates narrowed to a shortlist"
+          },
+          {
+            "val": "20",
+            "label": "latent factors in the SVD"
+          }
+        ],
+        "moments": [
+          "Search by genre",
+          "Recommendations for The Dark Knight",
+          "Stats and architecture page"
         ]
       },
       "soukline": {
-        "title": "SoukLine — Real-Time Kafka Streaming & Anomaly Detection",
-        "badge": "Big Data • KRaft Kafka & Streams",
-        "description": "High-throughput real-time distributed log streaming pipeline ingesting live Tomcat web traffic into a 3-broker KRaft Kafka cluster with dual comparative processing engines (Kafka Streams vs Manual Concurrency) and instant 5xx error alerting.",
-        "highlights": "Dual parallel processing engines benchmarked with JMeter, live terminal dashboard, and instant HTTP 5xx error surge alerting",
-        "archOverview": "End-to-end distributed Big Data pipeline processing live Tomcat web server access logs through a 3-broker Apache Kafka cluster, featuring dual independent aggregation engines (Kafka Streams vs custom Java multi-threading) and real-time 5xx error spike anomaly detection.",
+        "title": "SoukLine",
+        "tagline": "Catching an online shop's errors as they happen",
+        "badge": "Real-time big data",
+        "team": "Team of six",
+        "description": "Every page view on the shop becomes an event in Kafka. Two engines count errors side by side and raise an alert when too many requests fail.",
+        "role": "I built the storefront that produces the traffic, and the failure mode used to break it on demand.",
         "steps": [
-          { "title": "Live E-Commerce Web Ingestion (Spring Boot)", "desc": "SoukLine Spring Boot e-commerce application writing real Tomcat access logs with simulated error-injection failure mode." },
-          { "title": "High-Frequency Tail Java Collector", "desc": "Continuous Java collector daemon tailing the log file and publishing events to Apache Kafka topics with sub-5ms latency." },
-          { "title": "Distributed Kafka Cluster (3 Brokers KRaft)", "desc": "High-throughput fault-tolerant Kafka cluster operating in KRaft consensus mode with zero Zookeeper overhead." },
-          { "title": "Dual Processing Engines (Streams vs Concurrency)", "desc": "Engine A (Kafka Streams tumbling window) and Engine B (Java ExecutorService) concurrently computing per-endpoint error rates." },
-          { "title": "Real-Time Terminal Dashboard & 5xx Alerting", "desc": "Live side-by-side terminal monitoring with automatic threshold breach alert trigger when 5xx errors exceed 25%." }
+          {
+            "title": "The shop",
+            "desc": "A Spring Boot site writes real Tomcat access logs. Its failure mode makes checkout return 503 errors."
+          },
+          {
+            "title": "Collecting",
+            "desc": "A Java collector follows the log file and publishes each line to Kafka."
+          },
+          {
+            "title": "The cluster",
+            "desc": "Three Kafka brokers in KRaft mode share a topic of 8 partitions."
+          },
+          {
+            "title": "Two engines",
+            "desc": "Kafka Streams and a hand-written Java thread version compute the same 5-second windows."
+          },
+          {
+            "title": "Alerting",
+            "desc": "A live terminal view compares both and alerts when 5xx errors pass 10%."
+          }
         ],
-        "pillars": [
-          { "label": "Cluster", "val": "3 Brokers", "desc": "Apache Kafka KRaft distributed cluster" },
-          { "label": "Window", "val": "5s Tumbling", "desc": "Real-time sliding aggregation window" },
-          { "label": "Validation", "val": "100%", "desc": "Exact concordance between dual engines" },
-          { "label": "Benchmark", "val": "JMeter", "desc": "Load tested under simulated stress traffic" }
+        "facts": [
+          {
+            "val": "3",
+            "label": "Kafka brokers, no ZooKeeper"
+          },
+          {
+            "val": "5 s",
+            "label": "processing windows"
+          },
+          {
+            "val": "10%",
+            "label": "error rate that triggers the alert"
+          }
+        ],
+        "moments": [
+          "The storefront",
+          "Both engines side by side",
+          "Failure mode switched on",
+          "Checkout returns 503",
+          "Alert at 25% errors",
+          "Back to normal"
         ]
       }
-    },
-    "watch_demo": "Watch Demo Video",
-    "demo_modal_title": "Project Video Demonstration",
-    "close_demo": "Close Demo",
-    "view_github": "GitHub Repository",
-    "demo_badge": "Interactive Video Demo • HD",
-    "key_moments": "Demonstration Highlights"
+    }
   },
   "skills": {
     "eyebrow": "03 / Skills",
     "title": "Technical Skills & Languages",
-    "description": "Comprehensive suite of technologies, frameworks, and methodologies acquired through academic training and practical engineering.",
+    "description": "What I work with, from coursework, internships and the projects above.",
     "groups": {
       "prog": "Programming Languages",
       "ai": "Artificial Intelligence & Data Science",
@@ -232,7 +373,7 @@
   "faq": {
     "eyebrow": "04 / Clarity",
     "title": "Frequently Asked Questions",
-    "description": "Key answers regarding my profile, academic trajectory, and availability for the 2027 PFE internship.",
+    "description": "Quick answers about my profile, studies and availability.",
     "items": {
       "q1": {
         "question": "What is your primary profile and area of expertise?",
@@ -244,24 +385,24 @@
       },
       "q3": {
         "question": "Which technologies are you most proficient in?",
-        "answer": "AI & Data: Python, PyTorch, Scikit-Learn, Transformers, SHAP, Hadoop, Spark, SQL, PostgreSQL. Software & Backend: Flask, FastAPI, React 18, TypeScript, Tailwind CSS, Supabase, C++, Java, and Linux environments."
+        "answer": "AI & Data: Python, PyTorch, Scikit-Learn, Transformers, SHAP, Hadoop, Spark, Kafka, SQL, PostgreSQL. Software & Backend: Flask, FastAPI, React, TypeScript, Tailwind CSS, Supabase, C++, Java, and Linux environments."
       },
       "q4": {
         "question": "What major projects highlight your skills?",
-        "answer": "1) BMA: Mental health AI companion with DistilBERT and Google Gemini. 2) FraudGuard: Banking fraud detection on imbalanced transactions (0.17% frauds) with SHAP and Flask. 3) IntelEJ Medical Center: Clinical platform with trilingual intelligent assistant Al-Rāzī."
+        "answer": "BMA, a mental health chatbot in three languages. FraudGuard, which finds card fraud in heavily imbalanced data. SoukLine, which watches an online shop's logs in real time with Kafka. The Projects section also has CineMatch and IntelEJ."
       },
       "q5": {
         "question": "How can I contact you for an interview or opportunity?",
-        "answer": "You can reach me directly via email at ailmohamed@outlook.com, by phone at +212 689 448 142, or through LinkedIn (linkedin.com/in/mohamed-azil-3b303b365)."
+        "answer": "You can reach me directly via email at {{email}}, by phone at {{phone}}, or through LinkedIn (linkedin.com/in/mohamed-azil-3b303b365)."
       }
     }
   },
   "contact": {
     "eyebrow": "05 / Contact",
     "title": "Get in Touch",
-    "description": "Have an End-of-Studies PFE Internship opportunity (Starting Feb 2027), an AI project, or want to collaborate? Let's connect.",
-    "availability": "Immediate Availability",
-    "statusTitle": "Seeking PFE Internship (Starting Feb 2027)",
+    "description": "Have a final-year internship from February 2027 or an AI project in mind? Write to me.",
+    "availability": "Available from February 2027",
+    "statusTitle": "Looking for a final-year internship (PFE)",
     "statusDesc": "Available for an End-of-Studies (PFE) Internship or opportunities as an AI Engineer, Machine Learning Engineer, or Big Data Engineer.",
     "birthLabel": "Date of Birth",
     "birthDate": "June 10, 2004 (10/06/2004)",
@@ -280,27 +421,75 @@
     "sendBtn": "Send Message",
     "sending": "Sending message...",
     "sentSuccess": "Message sent successfully!",
-    "sentError": "Failed to send message. Please try again or email directly."
+    "sentError": "Failed to send message. Please try again or email directly.",
+    "years": "{{age}} years old",
+    "sendByEmail": "Send it by email instead",
+    "cvLabel": "CV"
   },
   "footer": {
-    "copy": "Master 2 Big Data & Artificial Intelligence • © {{year}} All rights reserved.",
-    "backToTop": "Back to Top ↑"
+    "bio": "Final-year Master's student in Big Data and AI at Ibn Tofail University, Kenitra.",
+    "status": "Available for a PFE internship from February 2027",
+    "projects": "Projects",
+    "cv": "CV",
+    "cv_en": "CV in English (PDF)",
+    "cv_fr": "CV in French (PDF)",
+    "rights": "All rights reserved.",
+    "top": "Back to top",
+    "contact": "Contact"
   },
   "chatbot": {
-    "name": "Med",
     "welcomeBackRunner": "Welcome back! 🏃‍♂️",
     "welcomeBackReader": "Welcome back! 📖",
-    "welcomeBack": "Welcome back!",
     "initialGreeting": "Hello! I'm Med, Mohamed's AI assistant. Ask me anything about his skills, experience, or projects.",
     "placeholder": "Ask Med about projects, ML, PFE...",
-    "agentBubble": "I'm Med, Mohamed's AI Assistant — click to chat!",
     "guide": {
       "hero": "Back at the start! Scroll down, I'll show you around 👇",
       "experiences": "This is Mohamed's journey: studies and experience 🎓",
-      "projects": "The fun part! Click a project to watch its demo 🎬",
+      "projects": "The fun part! Open a project to see how it works 🎬",
       "skills": "Here's his tech stack: AI, ML, Big Data and more ⚙️",
       "faq": "Quick answers to common questions. Or just ask me! 💬",
       "reach-out": "Liked what you saw? Get in touch with Mohamed here ✉️"
+    },
+    "tapToChat": "Chat with Med",
+    "role": "AI assistant",
+    "windowLabel": "Chat with Med, the AI assistant",
+    "open": "Chat with Med",
+    "close": "Close chat",
+    "send": "Send message",
+    "thinking": "Med is thinking...",
+    "topicsTitle": "Ask about",
+    "topics": {
+      "profile": {
+        "title": "Who is Mohamed?",
+        "desc": "Studies, internships and profile",
+        "question": "Who is Mohamed? Tell me about the studies and background."
+      },
+      "stack": {
+        "title": "AI and big data stack",
+        "desc": "PyTorch, Transformers, Spark, Kafka",
+        "question": "What is Mohamed's technical stack in AI and big data?"
+      },
+      "projects": {
+        "title": "Projects",
+        "desc": "BMA, FraudGuard, SoukLine and more",
+        "question": "What projects has Mohamed built?"
+      },
+      "availability": {
+        "title": "Internship availability",
+        "desc": "PFE from February 2027",
+        "question": "When is Mohamed available for a final-year internship (PFE)?"
+      }
     }
+  },
+  "meta": {
+    "title": "Mohamed Azil | Big Data & AI, final-year Master's student",
+    "description": "Portfolio of Mohamed Azil, final-year Master's student in Big Data and AI at Ibn Tofail University, Morocco. Looking for a final-year internship (PFE) from February 2027."
+  },
+  "notFound": {
+    "title": "This page doesn't exist",
+    "desc": "The link may be old or mistyped. Everything is on the home page.",
+    "home": "Back to home",
+    "projects": "See the projects",
+    "contact": "Contact me"
   }
 }

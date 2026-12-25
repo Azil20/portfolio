@@ -16,7 +16,7 @@ const getInitialTheme = () => {
 
 export default function Navigation() {
   const [theme, setTheme] = useState(getInitialTheme);
-  const [activeSection, setActiveSection] = useState('experiences');
+  const [activeSection, setActiveSection] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [headerVisible, setHeaderVisible] = useState(true);
   const [showWheel, setShowWheel] = useState(false);
@@ -68,17 +68,11 @@ export default function Navigation() {
       // Update active section only when not in programmatic navigation
       if (!isNavigatingRef.current) {
         const scrollPosition = currentScrollY + 200;
-        for (const sectionId of sections) {
-          const el = document.getElementById(sectionId);
-          if (el) {
-            const top = el.offsetTop;
-            const height = el.offsetHeight;
-            if (scrollPosition >= top && scrollPosition < top + height) {
-              setActiveSection(sectionId);
-              break;
-            }
-          }
-        }
+        // Empty while the hero is on screen
+        setActiveSection(sections.find((id) => {
+          const el = document.getElementById(id);
+          return el && scrollPosition >= el.offsetTop && scrollPosition < el.offsetTop + el.offsetHeight;
+        }) ?? '');
       }
 
       // Hide header on slide down, show on slide up or at top
@@ -129,12 +123,14 @@ export default function Navigation() {
   }, [mobileMenuOpen]);
 
   const navItems = [
-    { label: t('nav.experiences'), href: '#experiences', id: 'experiences' },
-    { label: t('nav.projects'), href: '#projects', id: 'projects' },
-    { label: t('nav.skills'), href: '#skills', id: 'skills' },
-    { label: t('nav.faq'), href: '#faq', id: 'faq' },
-    { label: t('nav.contact'), href: '#reach-out', id: 'reach-out' },
+    { label: t('nav.experiences'), href: '/#experiences', id: 'experiences' },
+    { label: t('nav.projects'), href: '/#projects', id: 'projects' },
+    { label: t('nav.skills'), href: '/#skills', id: 'skills' },
+    { label: t('nav.faq'), href: '/#faq', id: 'faq' },
+    { label: t('nav.contact'), href: '/#reach-out', id: 'reach-out' },
   ];
+
+  const themeLabel = theme === 'dark' ? t('nav.theme_light') : t('nav.theme_dark');
 
   const activeIndex = navItems.findIndex(item => item.id === activeSection);
   const selectedWheelIndex = activeIndex >= 0 ? activeIndex : 0;
@@ -162,10 +158,12 @@ export default function Navigation() {
   };
 
   const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
-    e.preventDefault();
-    const targetId = href.replace('#', '');
-    scrollToSectionTarget(targetId);
     setMobileMenuOpen(false);
+    const targetId = href.replace('/#', '');
+    // On the 404 page the section isn't there: let the link load the home page
+    if (!document.getElementById(targetId)) return;
+    e.preventDefault();
+    scrollToSectionTarget(targetId);
   };
 
   const handleWheelChange = (index: number) => {
@@ -178,34 +176,36 @@ export default function Navigation() {
 
   return (
     <>
-      <nav className={`nav-header ${headerVisible ? '' : 'header-hidden'}`}>
+      <nav aria-label={t('nav.main')} className={`nav-header ${headerVisible ? '' : 'header-hidden'}`}>
       <a 
-        href="#top" 
-        className="nav-logo" 
-        onClick={(e) => { 
-          e.preventDefault(); 
-          window.scrollTo({ top: 0, behavior: 'smooth' }); 
+        href="/"
+        className="nav-logo"
+        onClick={(e) => {
+          if (!document.getElementById('hero')) return;
+          e.preventDefault();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
       >
         MOHAMED AZIL
       </a>
       
-      <div className={`nav-links ${mobileMenuOpen ? 'open' : ''}`}>
+      <div id="nav-links" className={`nav-links ${mobileMenuOpen ? 'open' : ''}`}>
         {navItems.map((item) => (
           <a
             key={item.id}
             href={item.href}
             onClick={(e) => handleNavClick(e, item.href)}
+            aria-current={activeSection === item.id ? 'true' : undefined}
             className={`nav-link ${activeSection === item.id ? 'active' : ''}`}
           >
             {item.label}
           </a>
         ))}
-        <button onClick={toggleTheme} className="theme-toggle cursor-target" data-cursor-label="Theme" aria-label="Toggle Theme">
+        <button onClick={toggleTheme} className="theme-toggle cursor-target" data-cursor-label="Theme" aria-label={themeLabel} title={themeLabel}>
           {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
         </button>
         {/* Language Option Switcher: EN / FR segmented pill */}
-        <div className="lang-switcher-pill" role="group" aria-label="Language selection">
+        <div className="lang-switcher-pill" role="group" aria-label={t('nav.language')}>
           <Languages size={14} className="lang-icon" aria-hidden="true" />
           <button
             type="button"
@@ -230,10 +230,10 @@ export default function Navigation() {
       </div>
 
       <div className="mobile-nav-controls">
-        <button onClick={toggleTheme} className="theme-toggle cursor-target" data-cursor-label="Theme" aria-label="Toggle Theme" title={theme === 'dark' ? "Switch to Light Mode" : "Switch to Dark Mode"}>
+        <button onClick={toggleTheme} className="theme-toggle cursor-target" data-cursor-label="Theme" aria-label={themeLabel} title={themeLabel}>
           {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
         </button>
-        <div className="lang-switcher-pill" role="group" aria-label="Language selection">
+        <div className="lang-switcher-pill" role="group" aria-label={t('nav.language')}>
           <button
             type="button"
             className={`lang-pill-btn ${currentLang === 'en' ? 'active' : ''}`}
@@ -255,7 +255,9 @@ export default function Navigation() {
         <button 
           className="mobile-nav-toggle" 
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          aria-label="Toggle Navigation Menu"
+          aria-label={mobileMenuOpen ? t('nav.menu_close') : t('nav.menu_open')}
+          aria-expanded={mobileMenuOpen}
+          aria-controls="nav-links"
         >
           {mobileMenuOpen ? <X size={22} /> : <Menu size={22} />}
         </button>

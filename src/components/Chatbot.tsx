@@ -5,14 +5,7 @@ import * as THREE from 'three';
 import { X } from 'lucide-react';
 import PaperPlaneIcon from './PaperPlaneIcon';
 import { useTranslation } from 'react-i18next';
-import {
-  streamAIChat,
-  getStoredAIConfig
-} from '../services/aiService';
-import type {
-  AIConfig,
-  Message
-} from '../services/aiService';
+import { askMed, type Message } from '../services/aiService';
 
 type SleepStage = 'awake' | 'fireflies' | 'sleeping' | 'waking' | 'fetching_book' | 'reading' | 'closing_book' | 'running_back';
 
@@ -1157,13 +1150,14 @@ function ScreenFireflies({
 
 
 
+const INQUIRY_TOPICS = ['profile', 'stack', 'projects', 'availability'] as const;
+
 export default function Chatbot() {
   const { t, i18n } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const [sleepStage, setSleepStage] = useState<SleepStage>('awake');
   const [showAgentBubble, setShowAgentBubble] = useState(true);
   const [isStreaming, setIsStreaming] = useState(false);
-  const [aiConfig] = useState<AIConfig>(getStoredAIConfig);
   const [isMobile, setIsMobile] = useState(false);
   const isMobileRef = useRef(false);
   const [isHoveringCanvas, setIsHoveringCanvas] = useState(false);
@@ -1246,6 +1240,13 @@ export default function Chatbot() {
   const welcomeBubbleTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const isOpenRef = useRef(isOpen);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+
+  const closeChat = () => {
+    setIsOpen(false);
+    toggleRef.current?.focus({ preventScroll: true });
+  };
 
   // Keep sleepStageRef synchronized for event listeners
   useEffect(() => {
@@ -1264,7 +1265,8 @@ export default function Chatbot() {
 
   // Auto-scroll messages as tokens stream in
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    // Keep the greeting in view until the visitor has asked something
+    if (messages.length > 1) messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }, [messages, isStreaming]);
 
   const wakeUp = () => {
@@ -1340,6 +1342,8 @@ export default function Chatbot() {
     if (isOpen) {
       wakeUp();
       setShowAgentBubble(false);
+      // On phones the keyboard would cover the greeting and topics
+      if (!isMobileRef.current) inputRef.current?.focus({ preventScroll: true });
     } else {
       resetTimeout();
     }
@@ -1349,7 +1353,7 @@ export default function Chatbot() {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && isOpen) {
-        setIsOpen(false);
+        closeChat();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -1672,8 +1676,6 @@ export default function Chatbot() {
   const sendUserText = async (textToSend: string) => {
     if (!textToSend.trim() || isStreaming) return;
 
-
-
     const userText = textToSend.trim();
     setInput('');
 
@@ -1693,35 +1695,10 @@ export default function Chatbot() {
 
     const botMsgIndex = updatedMsgs.length - 1;
 
-    await streamAIChat({
-      messages: updatedMsgs.slice(0, -1),
-      config: aiConfig,
-      onChunk: (accumulated) => {
-        setMessages((prev) => {
-          const next = [...prev];
-          if (next[botMsgIndex]) {
-            next[botMsgIndex] = { ...next[botMsgIndex], text: accumulated };
-          }
-          return next;
-        });
-      },
-      onComplete: () => {
-        setIsStreaming(false);
-      },
-      onError: (errMsg) => {
-        setMessages((prev) => {
-          const next = [...prev];
-          if (next[botMsgIndex]) {
-            next[botMsgIndex] = {
-              ...next[botMsgIndex],
-              text: `⚠️ ${errMsg}\n\nPlease try asking again or reach out to Mohamed directly.`
-            };
-          }
-          return next;
-        });
-        setIsStreaming(false);
-      }
+    await askMed(updatedMsgs.slice(0, -1), i18n.language.startsWith('fr') ? 'fr' : 'en', (text) => {
+      setMessages((prev) => prev.map((msg, i) => (i === botMsgIndex ? { ...msg, text } : msg)));
     });
+    setIsStreaming(false);
   };
 
   const handleSendMessage = async (e: React.FormEvent) => {
@@ -1740,7 +1717,7 @@ export default function Chatbot() {
       {/* Immersive background blur overlay across main window when AI chat is open */}
       <div
         className={`chat-backdrop-blur ${isOpen ? 'active' : ''}`}
-        onClick={() => setIsOpen(false)}
+        onClick={closeChat}
         aria-hidden="true"
       />
 
@@ -1757,19 +1734,25 @@ export default function Chatbot() {
 
       <div className="chatbot-container">
         {/* Chat Window */}
-        <div className={`chat-window ${isOpen ? 'open' : ''}`}>
+        <div
+          id="med-chat"
+          className={`chat-window ${isOpen ? 'open' : ''}`}
+          role="dialog"
+          aria-label={t('chatbot.windowLabel')}
+          inert={!isOpen}
+        >
           <div className="chat-header">
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
               <span style={{ display: 'inline-block', width: '8px', height: '8px', borderRadius: '50%', background: '#22c55e' }}></span>
               <span style={{ fontWeight: 600, letterSpacing: '0.02em' }}>Med</span>
-              <span style={{ fontSize: '0.78rem', opacity: 0.75 }}>· AI Assistant</span>
+              <span style={{ fontSize: '0.78rem', opacity: 0.75 }}>· {t('chatbot.role')}</span>
             </div>
-            <button type="button" className="chat-close" onClick={() => setIsOpen(false)} title="Close Chat">
+            <button type="button" className="chat-close" onClick={closeChat} aria-label={t('chatbot.close')} title={t('chatbot.close')}>
               <X size={18} />
             </button>
           </div>
 
-          <div className="chat-messages">
+          <div className="chat-messages" role="log" aria-live="polite" aria-busy={isStreaming}>
             {messages.map((msg, i) => (
               <div key={i} className={`chat-msg ${msg.isBot ? 'bot' : 'user'}`}>
                 {msg.text ? (
@@ -1791,80 +1774,20 @@ export default function Chatbot() {
             {messages.length <= 1 && !isStreaming && (
               <div className="chat-inquiry-section">
                 <div className="chat-inquiry-header">
-                  <span>INQUIRY TOPICS</span>
+                  <span>{t('chatbot.topicsTitle')}</span>
                 </div>
                 <div className="chat-inquiry-grid">
-                  <button
-                    type="button"
-                    className="chat-inquiry-card"
-                    onClick={() => sendUserText(i18n.language?.startsWith('fr')
-                      ? "Présente-moi Mohamed Azil, son profil, son parcours et ses compétences clés."
-                      : "Who is Mohamed? Tell me about his architecture background, Master degree, and key capabilities."
-                    )}
-                  >
-                    <span className="inquiry-card-title">
-                      {i18n.language?.startsWith('fr') ? "Qui est Mohamed ?" : "Who is Med?"}
-                    </span>
-                    <span className="inquiry-card-desc">
-                      {i18n.language?.startsWith('fr')
-                        ? "Parcours ingénieur, Master IA & Big Data, capacités"
-                        : "Architecture, background, and capabilities"}
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    className="chat-inquiry-card"
-                    onClick={() => sendUserText(i18n.language?.startsWith('fr')
-                      ? "Quelle est la stack technique et l'expertise de Mohamed en IA, Machine Learning et Big Data ?"
-                      : "What is Mohamed's technical stack in AI, Machine Learning, and Big Data?"
-                    )}
-                  >
-                    <span className="inquiry-card-title">
-                      {i18n.language?.startsWith('fr') ? "Stack IA & Machine Learning" : "AI & Machine Learning Stack"}
-                    </span>
-                    <span className="inquiry-card-desc">
-                      {i18n.language?.startsWith('fr')
-                        ? "PyTorch, Transformers NLP, Spark, Scikit-Learn"
-                        : "PyTorch, Transformers NLP, Spark, and Scikit-Learn"}
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    className="chat-inquiry-card"
-                    onClick={() => sendUserText(i18n.language?.startsWith('fr')
-                      ? "Parle-moi des projets phares de Mohamed, en particulier BMA (NLP & IA Générative) et FraudGuard."
-                      : "Tell me about Mohamed's flagship projects, especially BMA (NLP & GenAI) and FraudGuard."
-                    )}
-                  >
-                    <span className="inquiry-card-title">
-                      {i18n.language?.startsWith('fr') ? "Projets Phares & NLP" : "Flagship AI Projects"}
-                    </span>
-                    <span className="inquiry-card-desc">
-                      {i18n.language?.startsWith('fr')
-                        ? "BMA GenAI Edge+Cloud, DistilBERT, FraudGuard SHAP"
-                        : "BMA GenAI Edge+Cloud, DistilBERT, FraudGuard SHAP"}
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    className="chat-inquiry-card"
-                    onClick={() => sendUserText(i18n.language?.startsWith('fr')
-                      ? "Quelles sont les disponibilités de Mohamed pour un stage PFE de fin d'études ou une opportunité d'embauche ?"
-                      : "What is Mohamed's availability for a 2025/2026 End-of-Studies PFE internship or engineering role?"
-                    )}
-                  >
-                    <span className="inquiry-card-title">
-                      {i18n.language?.startsWith('fr') ? "Disponibilité Stage PFE" : "Internship Availability"}
-                    </span>
-                    <span className="inquiry-card-desc">
-                      {i18n.language?.startsWith('fr')
-                        ? "Stage PFE fin d'études 2025/2026 & opportunités ingénieur"
-                        : "2025/2026 End-of-Studies PFE and engineering roles"}
-                    </span>
-                  </button>
+                  {INQUIRY_TOPICS.map((topic) => (
+                    <button
+                      key={topic}
+                      type="button"
+                      className="chat-inquiry-card"
+                      onClick={() => sendUserText(t(`chatbot.topics.${topic}.question`))}
+                    >
+                      <span className="inquiry-card-title">{t(`chatbot.topics.${topic}.title`)}</span>
+                      <span className="inquiry-card-desc">{t(`chatbot.topics.${topic}.desc`)}</span>
+                    </button>
+                  ))}
                 </div>
               </div>
             )}
@@ -1874,8 +1797,11 @@ export default function Chatbot() {
           <form className="chat-input-area" onSubmit={handleSendMessage}>
             <input
               type="text"
+              ref={inputRef}
               className="chat-input"
-              placeholder={isStreaming ? (i18n.language?.startsWith('fr') ? "Med réfléchit..." : "Med is thinking...") : t('chatbot.placeholder')}
+              aria-label={t('chatbot.placeholder')}
+              maxLength={2000}
+              placeholder={isStreaming ? t('chatbot.thinking') : t('chatbot.placeholder')}
               value={input}
               disabled={isStreaming}
               onChange={(e) => setInput(e.target.value)}
@@ -1883,7 +1809,7 @@ export default function Chatbot() {
               autoCorrect="off"
               enterKeyHint="send"
             />
-            <button type="submit" className="chat-send" disabled={isStreaming || !input.trim()} title="Send message">
+            <button type="submit" className="chat-send" disabled={isStreaming || !input.trim()} aria-label={t('chatbot.send')} title={t('chatbot.send')}>
               <PaperPlaneIcon size={19} filled={true} />
             </button>
           </form>
@@ -1897,13 +1823,18 @@ export default function Chatbot() {
         )}
 
         {/* 3D Canvas wrapper */}
-        <div
+        <button
+          type="button"
+          ref={toggleRef}
           className={`chatbot-canvas-wrapper ${isOpen ? 'active' : ''}`}
-          onClick={() => setIsOpen(!isOpen)}
+          aria-expanded={isOpen}
+          aria-controls="med-chat"
+          aria-label={isOpen ? t('chatbot.close') : t('chatbot.open')}
+          onClick={() => (isOpen ? closeChat() : setIsOpen(true))}
           onPointerEnter={() => !isMobile && setIsHoveringCanvas(true)}
           onPointerLeave={() => setIsHoveringCanvas(false)}
           onPointerMove={() => !isMobile && !isHoveringCanvas && setIsHoveringCanvas(true)}
-          title={isOpen ? "Click to minimize chat" : "Click to chat with Med"}
+          title={isOpen ? t('chatbot.close') : t('chatbot.open')}
           style={{ zIndex: 1000 }}
         >
           <Canvas dpr={[1, 1.5]} gl={{ powerPreference: 'low-power' }} camera={{ position: [0, 0, 5], fov: 45 }}>
@@ -1942,7 +1873,7 @@ export default function Chatbot() {
               chromeMaterial={chromeMaterial}
             />
           </Canvas>
-        </div>
+        </button>
       </div>
     </>
   );

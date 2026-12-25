@@ -1,218 +1,117 @@
-import { useState, useEffect } from 'react';
-import { motion, useScroll, useTransform, useReducedMotion, AnimatePresence } from 'framer-motion';
+import { useEffect, useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  ArrowDown,
-  GraduationCap,
-  Briefcase,
-  Sparkles,
-  Mail,
-  Check,
-  Copy,
-  ChevronDown,
-  ArrowUpRight,
-  BookOpen,
-  Award,
-  Phone,
-  X,
-  Cpu,
-  Layers,
-  Loader2,
   AlertCircle,
-  Download,
-  Send,
+  ArrowDown,
+  ArrowUpRight,
+  Award,
+  BookOpen,
+  Briefcase,
   Calendar,
-  Play,
-  Video
+  Check,
+  ChevronDown,
+  Copy,
+  Download,
+  GraduationCap,
+  Loader2,
+  Mail,
+  Phone,
+  Send
 } from 'lucide-react';
+import { GithubIcon, LinkedinIcon } from '../components/BrandIcons';
 import Footer from '../components/Footer';
+import ProjectSheet from '../components/ProjectSheet';
+import { CERTIFICATIONS, CV, EMAIL, GITHUB_URL, LINKEDIN_URL, PHONE, PHONE_HREF, getAge } from '../data/profile';
+import { PROJECTS } from '../data/projects';
 
-const GithubIcon = ({ size = 20 }: { size?: number }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22" />
-  </svg>
-);
+const EASE = [0.16, 1, 0.3, 1] as const;
 
-const LinkedinIcon = ({ size = 20 }: { size?: number }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" />
-    <rect x="2" y="9" width="4" height="12" />
-    <circle cx="4" cy="4" r="2" />
-  </svg>
-);
-
-interface ArchitectureStep {
-  title: string;
-  desc: string;
-}
-
-interface ArchitecturePillar {
-  label: string;
-  val: string;
-  desc: string;
-}
-
-interface ProjectItem {
-  id: string;
-  title: string;
-  badge: string;
-  subtitle: string;
-  description: string;
-  tags: string[];
-  highlights: string;
-  archOverview: string;
-  steps: ArchitectureStep[];
-  pillars: ArchitecturePillar[];
-  featured?: boolean;
-  githubUrl: string;
-  demoVideo: string;
-  demoPoster: string;
-  demoKeyPoints: string[];
+function SectionHeader({ section, className = '' }: { section: 'journey' | 'projects' | 'skills' | 'faq' | 'contact'; className?: string }) {
+  const { t } = useTranslation();
+  return (
+    <motion.div
+      className={`section-header ${className}`}
+      initial={{ opacity: 0, y: 28 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: '-40px' }}
+      transition={{ duration: 0.6, ease: EASE }}
+    >
+      <span className="section-eyebrow">{t(`${section}.eyebrow`)}</span>
+      <h2 className="section-title">{t(`${section}.title`)}</h2>
+      <p className="text-muted section-desc">{t(`${section}.description`)}</p>
+    </motion.div>
+  );
 }
 
 export default function Home() {
   const { t, i18n } = useTranslation();
-  const isFrench = i18n.language?.startsWith('fr');
-  const reducedMotion = useReducedMotion();
-  const [cvDropdownOpen, setCvDropdownOpen] = useState(false);
-  const { scrollYProgress } = useScroll();
-  const [isMobile, setIsMobile] = useState(false);
+  const lang = i18n.language.startsWith('fr') ? 'fr' : 'en';
 
-  // Dynamic age calculation based on birth date: June 10, 2004 (10/06/2004)
-  const userAge = (() => {
-    const today = new Date();
-    let age = today.getFullYear() - 2004;
-    const m = today.getMonth() - 5; // Month is 0-indexed (5 = June)
-    if (m < 0 || (m === 0 && today.getDate() < 10)) {
-      age--;
-    }
-    return age;
-  })();
+  // An open project lives in the URL (?project=bma), so it can be shared and the back button closes it
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const openProject = PROJECTS.find((p) => p.id === searchParams.get('project'));
+  const projectLink = (id: string) => ({ to: { search: `?project=${id}` }, state: { fromPage: true } });
+  const closeProject = () => (location.state?.fromPage ? navigate(-1) : navigate('/', { replace: true }));
+
+  const [previewId, setPreviewId] = useState(PROJECTS[0].id);
 
   useEffect(() => {
-    const handleResize = () => setIsMobile(window.innerWidth <= 768);
-    handleResize();
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
+    document.title = openProject ? `${t(`projects.items.${openProject.id}.title`)} | Mohamed Azil` : t('meta.title');
+    document.querySelector('meta[name="description"]')?.setAttribute('content', t('meta.description'));
+  }, [openProject, t]);
+
+  // The browser looks for #section before React has drawn it
+  useEffect(() => {
+    if (window.location.hash) document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
   }, []);
 
-  const y = useTransform(scrollYProgress, [0, 0.18], [0, 65]);
-
-  // Active Project Architecture Modal
-  const [activeArchProject, setActiveArchProject] = useState<ProjectItem | null>(null);
-  // Active Project Video Demo Modal
-  const [activeDemoProject, setActiveDemoProject] = useState<ProjectItem | null>(null);
-
-  // Close modals on Escape key
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setActiveArchProject(null);
-        setActiveDemoProject(null);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
-
-  // Keep keyboard focus inside the active dialog and restore it on close.
-  const modalOpen = Boolean(activeArchProject || activeDemoProject);
-  useEffect(() => {
-    if (!modalOpen) return;
-    const previousFocus = document.activeElement as HTMLElement | null;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    const focusable = () => Array.from(document.querySelectorAll<HTMLElement>(
-      '.arch-modal-dialog button, .arch-modal-dialog a, .demo-modal-dialog button, .demo-modal-dialog a, .demo-modal-dialog video'
-    )).filter(element => element.getClientRects().length > 0);
-    const frame = requestAnimationFrame(() => focusable()[0]?.focus());
-    const trapFocus = (event: KeyboardEvent) => {
-      if (event.key !== 'Tab') return;
-      const elements = focusable();
-      const first = elements[0];
-      const last = elements[elements.length - 1];
-      if (!first) return;
-      if (event.shiftKey && (document.activeElement === first || !elements.includes(document.activeElement as HTMLElement))) {
-        event.preventDefault();
-        last?.focus();
-      } else if (!event.shiftKey && (document.activeElement === last || !elements.includes(document.activeElement as HTMLElement))) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-    document.addEventListener('keydown', trapFocus);
-    return () => {
-      cancelAnimationFrame(frame);
-      document.removeEventListener('keydown', trapFocus);
-      document.body.style.overflow = previousOverflow;
-      previousFocus?.focus();
-    };
-  }, [modalOpen]);
-
-  // FAQ Accordion State (all closed by default for clean scan)
   const [openFaq, setOpenFaq] = useState<number | null>(null);
 
-  // Contact Form State
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [formState, setFormState] = useState({ name: '', email: '', subject: '', message: '' });
   const [formStatus, setFormStatus] = useState<'idle' | 'sending' | 'success' | 'error'>('idle');
-  const [formErrorMsg, setFormErrorMsg] = useState('');
 
   const handleCopyEmail = () => {
-    navigator.clipboard.writeText('ailmohamed@outlook.com').then(() => {
+    navigator.clipboard.writeText(EMAIL).then(() => {
       setCopiedEmail(true);
       setTimeout(() => setCopiedEmail(false), 2500);
     }).catch(() => setCopiedEmail(false));
-
   };
 
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formState.name.trim() || !formState.email.trim() || !formState.message.trim()) return;
-
     setFormStatus('sending');
-    setFormErrorMsg('');
-
     try {
-      const accessKey = ((import.meta as any).env?.VITE_WEB3FORMS_ACCESS_KEY || '').trim();
-
       const response = await fetch('https://api.web3forms.com/submit', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json'
-        },
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({
-          access_key: accessKey,
+          // Read by its full name: any other form makes Vite publish every VITE_ variable
+          access_key: (import.meta.env.VITE_WEB3FORMS_ACCESS_KEY ?? '').trim(),
           name: formState.name.trim(),
           email: formState.email.trim(),
-          subject: formState.subject.trim() || `Nouveau message de ${formState.name} (Portfolio Mohamed Azil)`,
+          subject: formState.subject.trim() || `Nouveau message de ${formState.name.trim()} (Portfolio Mohamed Azil)`,
           message: formState.message.trim(),
-          from_name: formState.name.trim(),
-          to_email: 'ailmohamed@outlook.com',
-          botcheck: ''
+          from_name: formState.name.trim()
         })
       });
-
       const data = await response.json();
-
-      if (data.success) {
-        setFormStatus('success');
-        setFormState({ name: '', email: '', subject: '', message: '' });
-        setTimeout(() => setFormStatus('idle'), 6000);
-      } else {
-        setFormStatus('error');
-        setFormErrorMsg(data.message || t('contact.sentError'));
-        setTimeout(() => setFormStatus('idle'), 7000);
-      }
-    } catch {
+      if (!data.success) throw new Error(data.message);
+      setFormStatus('success');
+      setFormState({ name: '', email: '', subject: '', message: '' });
+      setTimeout(() => setFormStatus('idle'), 6000);
+    } catch (error) {
+      console.warn('Contact form failed', error);
       setFormStatus('error');
-      setFormErrorMsg(t('contact.sentError'));
-      setTimeout(() => setFormStatus('idle'), 7000);
     }
   };
 
-
+  const mailtoFallback = `mailto:${EMAIL}?subject=${encodeURIComponent(formState.subject.trim() || 'Contact Portfolio Mohamed Azil')}&body=${encodeURIComponent(`${formState.message.trim()}\n\n${formState.name.trim()} (${formState.email.trim()})`)}`;
 
   const [timelineFilter, setTimelineFilter] = useState<'all' | 'education' | 'internship'>('all');
 
@@ -280,195 +179,6 @@ export default function Home() {
     ? journeyItems
     : journeyItems.filter(item => item.category === timelineFilter);
 
-  const projects: ProjectItem[] = [
-    {
-      id: 'bma',
-      featured: true,
-      title: t('projects.items.bma.title'),
-      badge: t('projects.items.bma.badge', 'NLP & Generative AI'),
-      subtitle: 'PyTorch, DistilBERT, Gemini API, Flask, SQLite',
-      description: t('projects.items.bma.description'),
-      tags: ['PyTorch', 'DistilBERT', 'Gemini API', 'Flask', 'SQLite', t('projects.items.bma.multilingualTag')],
-      highlights: t('projects.items.bma.highlights'),
-      archOverview: t('projects.items.bma.archOverview'),
-      githubUrl: 'https://github.com/Azil20/bma-mental-health-chatbot',
-      demoVideo: '/videos/bma-demo.mp4',
-      demoPoster: '/videos/posters/bma-demo.jpg',
-      demoKeyPoints: isFrench ? [
-        '00:01 • Classification des émotions et intentions en temps réel (DistilBERT)',
-        '00:07 • Réponse empathique guidée & soutien conversationnel',
-        '00:14 • Interception immédiate des signaux de crise et affichage du 3114',
-        '00:19 • Métriques d\'entraînement et score F1 > 91%'
-      ] : [
-        '00:01 • Real-time emotion & intent classification (DistilBERT)',
-        '00:07 • Empathetic guided conversational response',
-        '00:14 • Zero-lag crisis interceptor triggering helpline resources (3114)',
-        '00:19 • Model convergence curves and F1-score > 91%'
-      ],
-      steps: [
-        { title: t('projects.items.bma.steps.0.title'), desc: t('projects.items.bma.steps.0.desc') },
-        { title: t('projects.items.bma.steps.1.title'), desc: t('projects.items.bma.steps.1.desc') },
-        { title: t('projects.items.bma.steps.2.title'), desc: t('projects.items.bma.steps.2.desc') },
-        { title: t('projects.items.bma.steps.3.title'), desc: t('projects.items.bma.steps.3.desc') },
-        { title: t('projects.items.bma.steps.4.title'), desc: t('projects.items.bma.steps.4.desc') }
-      ],
-      pillars: [
-        { label: t('projects.items.bma.pillars.0.label'), val: t('projects.items.bma.pillars.0.val'), desc: t('projects.items.bma.pillars.0.desc') },
-        { label: t('projects.items.bma.pillars.1.label'), val: t('projects.items.bma.pillars.1.val'), desc: t('projects.items.bma.pillars.1.desc') },
-        { label: t('projects.items.bma.pillars.2.label'), val: t('projects.items.bma.pillars.2.val'), desc: t('projects.items.bma.pillars.2.desc') },
-        { label: t('projects.items.bma.pillars.3.label'), val: t('projects.items.bma.pillars.3.val'), desc: t('projects.items.bma.pillars.3.desc') }
-      ]
-    },
-    {
-      id: 'fraudguard',
-      title: t('projects.items.fraudguard.title'),
-      badge: t('projects.items.fraudguard.badge', 'Imbalanced ML • Production'),
-      subtitle: 'Python, Scikit-Learn, SHAP, Imbalanced ML, Flask',
-      description: t('projects.items.fraudguard.description'),
-      tags: ['Python', 'Scikit-Learn', 'SHAP', 'Imbalanced ML', 'Flask', 'PR-AUC & ROC-AUC'],
-      highlights: t('projects.items.fraudguard.highlights'),
-      archOverview: t('projects.items.fraudguard.archOverview'),
-      githubUrl: 'https://github.com/Azil20/credit-card-fraud-detection',
-      demoVideo: '/videos/fraudguard-demo.mp4',
-      demoPoster: '/videos/posters/fraudguard-demo.jpg',
-      demoKeyPoints: isFrench ? [
-        '00:04 • Saisie et prédiction en direct sur transaction bancaire',
-        '00:15 • Analyse de probabilité sur données hautement déséquilibrées (0,17%)',
-        '00:27 • Explicabilité SHAP des variables financières V1-V28',
-        '00:44 • Tableaux de bord de scoring et rapports de métriques'
-      ] : [
-        '00:04 • Interactive input and real-time transaction scoring',
-        '00:15 • Probability inference on highly imbalanced credit data (0.17%)',
-        '00:27 • SHAP explainability breakdown of key financial drivers',
-        '00:44 • Executive risk dashboard and performance evaluation'
-      ],
-      steps: [
-        { title: t('projects.items.fraudguard.steps.0.title'), desc: t('projects.items.fraudguard.steps.0.desc') },
-        { title: t('projects.items.fraudguard.steps.1.title'), desc: t('projects.items.fraudguard.steps.1.desc') },
-        { title: t('projects.items.fraudguard.steps.2.title'), desc: t('projects.items.fraudguard.steps.2.desc') },
-        { title: t('projects.items.fraudguard.steps.3.title'), desc: t('projects.items.fraudguard.steps.3.desc') },
-        { title: t('projects.items.fraudguard.steps.4.title'), desc: t('projects.items.fraudguard.steps.4.desc') }
-      ],
-      pillars: [
-        { label: t('projects.items.fraudguard.pillars.0.label'), val: t('projects.items.fraudguard.pillars.0.val'), desc: t('projects.items.fraudguard.pillars.0.desc') },
-        { label: t('projects.items.fraudguard.pillars.1.label'), val: t('projects.items.fraudguard.pillars.1.val'), desc: t('projects.items.fraudguard.pillars.1.desc') },
-        { label: t('projects.items.fraudguard.pillars.2.label'), val: t('projects.items.fraudguard.pillars.2.val'), desc: t('projects.items.fraudguard.pillars.2.desc') },
-        { label: t('projects.items.fraudguard.pillars.3.label'), val: t('projects.items.fraudguard.pillars.3.val'), desc: t('projects.items.fraudguard.pillars.3.desc') }
-      ]
-    },
-    {
-      id: 'intelej',
-      title: t('projects.items.intelej.title'),
-      badge: t('projects.items.intelej.badge', 'Healthcare AI • Enterprise'),
-      subtitle: 'React 18, TypeScript, Tailwind CSS, Supabase',
-      description: t('projects.items.intelej.description'),
-      tags: ['React 18', 'TypeScript', 'Tailwind CSS', 'Supabase', 'Assistant Al-Rāzī', 'Triage Médical'],
-      highlights: t('projects.items.intelej.highlights'),
-      archOverview: t('projects.items.intelej.archOverview'),
-      githubUrl: 'https://github.com/Azil20/intel-ai-care-hub',
-      demoVideo: '/videos/intelej-demo.mp4',
-      demoPoster: '/videos/posters/intelej-demo.jpg',
-      demoKeyPoints: isFrench ? [
-        '00:02 • Portail clinique et tableaux de bord avec sécurité Postgres RLS',
-        '00:07 • Dialogue d\'accueil et pré-diagnostic avec l\'assistant Al-Rāzī',
-        '00:12 • Prise de rendez-vous et synchronisation WebSocket temps réel',
-        '00:17 • Dossier patient électronique et synthèse automatisée'
-      ] : [
-        '00:02 • Clinical portal dashboards with Postgres Row-Level Security',
-        '00:07 • Conversational intake and symptom triage via Al-Rāzī assistant',
-        '00:12 • Appointment scheduling with sub-100ms WebSocket sync',
-        '00:17 • Electronic health records (EHR) with automated intake summary'
-      ],
-      steps: [
-        { title: t('projects.items.intelej.steps.0.title'), desc: t('projects.items.intelej.steps.0.desc') },
-        { title: t('projects.items.intelej.steps.1.title'), desc: t('projects.items.intelej.steps.1.desc') },
-        { title: t('projects.items.intelej.steps.2.title'), desc: t('projects.items.intelej.steps.2.desc') },
-        { title: t('projects.items.intelej.steps.3.title'), desc: t('projects.items.intelej.steps.3.desc') },
-        { title: t('projects.items.intelej.steps.4.title'), desc: t('projects.items.intelej.steps.4.desc') }
-      ],
-      pillars: [
-        { label: t('projects.items.intelej.pillars.0.label'), val: t('projects.items.intelej.pillars.0.val'), desc: t('projects.items.intelej.pillars.0.desc') },
-        { label: t('projects.items.intelej.pillars.1.label'), val: t('projects.items.intelej.pillars.1.val'), desc: t('projects.items.intelej.pillars.1.desc') },
-        { label: t('projects.items.intelej.pillars.2.label'), val: t('projects.items.intelej.pillars.2.val'), desc: t('projects.items.intelej.pillars.2.desc') },
-        { label: t('projects.items.intelej.pillars.3.label'), val: t('projects.items.intelej.pillars.3.val'), desc: t('projects.items.intelej.pillars.3.desc') }
-      ]
-    },
-    {
-      id: 'cinematch',
-      title: t('projects.items.cinematch.title'),
-      badge: t('projects.items.cinematch.badge', 'Machine Learning • NLP & SVD'),
-      subtitle: 'Python, Scikit-Learn, TruncatedSVD, TF-IDF, Flask, Pandas',
-      description: t('projects.items.cinematch.description'),
-      tags: ['Python', 'Scikit-Learn', 'TruncatedSVD', 'TF-IDF', 'Cosine Similarity', 'Flask', 'TMDB 5000'],
-      highlights: t('projects.items.cinematch.highlights'),
-      archOverview: t('projects.items.cinematch.archOverview'),
-      githubUrl: 'https://github.com/Azil20/movie-recommendation-system',
-      demoVideo: '/videos/cinematch-demo.mp4',
-      demoPoster: '/videos/posters/cinematch-demo.jpg',
-      demoKeyPoints: isFrench ? [
-        '00:04 • Saisie et recherche en temps réel par film ou mots-clés',
-        '00:12 • Calcul hybride : similarité sémantique cosinus + factorisation SVD',
-        '00:20 • Affichage dynamique des recommandations avec score de correspondance',
-        '00:26 • Visualisation des courbes de distribution des genres et variance SVD'
-      ] : [
-        '00:04 • Real-time search query and metadata autocompletion',
-        '00:12 • Hybrid scoring: Content NLP cosine similarity + Latent SVD matrix',
-        '00:20 • Dynamic recommendation cards with match confidence percentages',
-        '00:26 • Analytics dashboard displaying genre distributions and SVD variance'
-      ],
-      steps: [
-        { title: t('projects.items.cinematch.steps.0.title'), desc: t('projects.items.cinematch.steps.0.desc') },
-        { title: t('projects.items.cinematch.steps.1.title'), desc: t('projects.items.cinematch.steps.1.desc') },
-        { title: t('projects.items.cinematch.steps.2.title'), desc: t('projects.items.cinematch.steps.2.desc') },
-        { title: t('projects.items.cinematch.steps.3.title'), desc: t('projects.items.cinematch.steps.3.desc') },
-        { title: t('projects.items.cinematch.steps.4.title'), desc: t('projects.items.cinematch.steps.4.desc') }
-      ],
-      pillars: [
-        { label: t('projects.items.cinematch.pillars.0.label'), val: t('projects.items.cinematch.pillars.0.val'), desc: t('projects.items.cinematch.pillars.0.desc') },
-        { label: t('projects.items.cinematch.pillars.1.label'), val: t('projects.items.cinematch.pillars.1.val'), desc: t('projects.items.cinematch.pillars.1.desc') },
-        { label: t('projects.items.cinematch.pillars.2.label'), val: t('projects.items.cinematch.pillars.2.val'), desc: t('projects.items.cinematch.pillars.2.desc') },
-        { label: t('projects.items.cinematch.pillars.3.label'), val: t('projects.items.cinematch.pillars.3.val'), desc: t('projects.items.cinematch.pillars.3.desc') }
-      ]
-    },
-    {
-      id: 'soukline',
-      title: t('projects.items.soukline.title'),
-      badge: t('projects.items.soukline.badge', 'Big Data • KRaft Kafka & Streams'),
-      subtitle: 'Apache Kafka, Kafka Streams, Spring Boot 3.3, Java 17, Docker, JMeter',
-      description: t('projects.items.soukline.description'),
-      tags: ['Apache Kafka', 'Kafka Streams', 'Spring Boot 3.3', 'Java 17', 'Docker', 'KRaft', 'JMeter'],
-      highlights: t('projects.items.soukline.highlights'),
-      archOverview: t('projects.items.soukline.archOverview'),
-      githubUrl: 'https://github.com/Azil20/streaming-logs-kafka',
-      demoVideo: '/videos/soukline-demo.mp4',
-      demoPoster: '/videos/posters/soukline-demo.jpg',
-      demoKeyPoints: isFrench ? [
-        '00:02 • Navigation e-commerce réelle et streaming continu des logs web',
-        '00:07 • Cluster Kafka 3 brokers KRaft et double moteur comparatif (Streams vs Java)',
-        '00:13 • Injection à chaud du mode panne générant des erreurs HTTP 503',
-        '00:19 • Déclenchement automatique de l\'alerte 5xx et rétablissement du trafic'
-      ] : [
-        '00:02 • Real e-commerce web browsing and continuous Tomcat log streaming',
-        '00:07 • 3-broker KRaft Kafka cluster and dual engines (Streams vs Java concurrency)',
-        '00:13 • Hot failure mode injection triggering HTTP 503 errors on /checkout',
-        '00:19 • Automatic 5xx threshold breach alert trigger and service restoration'
-      ],
-      steps: [
-        { title: t('projects.items.soukline.steps.0.title'), desc: t('projects.items.soukline.steps.0.desc') },
-        { title: t('projects.items.soukline.steps.1.title'), desc: t('projects.items.soukline.steps.1.desc') },
-        { title: t('projects.items.soukline.steps.2.title'), desc: t('projects.items.soukline.steps.2.desc') },
-        { title: t('projects.items.soukline.steps.3.title'), desc: t('projects.items.soukline.steps.3.desc') },
-        { title: t('projects.items.soukline.steps.4.title'), desc: t('projects.items.soukline.steps.4.desc') }
-      ],
-      pillars: [
-        { label: t('projects.items.soukline.pillars.0.label'), val: t('projects.items.soukline.pillars.0.val'), desc: t('projects.items.soukline.pillars.0.desc') },
-        { label: t('projects.items.soukline.pillars.1.label'), val: t('projects.items.soukline.pillars.1.val'), desc: t('projects.items.soukline.pillars.1.desc') },
-        { label: t('projects.items.soukline.pillars.2.label'), val: t('projects.items.soukline.pillars.2.val'), desc: t('projects.items.soukline.pillars.2.desc') },
-        { label: t('projects.items.soukline.pillars.3.label'), val: t('projects.items.soukline.pillars.3.val'), desc: t('projects.items.soukline.pillars.3.desc') }
-      ]
-    }
-  ];
-
   const skillGroups = [
     {
       title: t('skills.groups.prog'),
@@ -480,11 +190,11 @@ export default function Home() {
     },
     {
       title: t('skills.groups.bigdata'),
-      skills: ['Hadoop & Spark', t('skills.groups.bigdata_dist'), t('skills.groups.bigdata_parallel'), t('skills.groups.bigdata_storage'), t('skills.groups.bigdata_algo'), t('skills.groups.bigdata_ro')]
+      skills: ['Hadoop & Spark', 'Kafka', t('skills.groups.bigdata_dist'), t('skills.groups.bigdata_parallel'), t('skills.groups.bigdata_storage'), t('skills.groups.bigdata_algo'), t('skills.groups.bigdata_ro')]
     },
     {
       title: t('skills.groups.se'),
-      skills: ['FastAPI', 'Flask', 'React 18', 'REST APIs', 'Supabase', 'Tailwind CSS', t('skills.groups.se_sys')]
+      skills: ['FastAPI', 'Flask', 'React', 'REST APIs', 'Supabase', 'Tailwind CSS', t('skills.groups.se_sys')]
     },
     {
       title: t('skills.groups.db'),
@@ -496,151 +206,76 @@ export default function Home() {
     }
   ];
 
-  const faqs = [
-    {
-      question: t('faq.items.q1.question'),
-      answer: t('faq.items.q1.answer')
-    },
-    {
-      question: t('faq.items.q2.question'),
-      answer: t('faq.items.q2.answer')
-    },
-    {
-      question: t('faq.items.q3.question'),
-      answer: t('faq.items.q3.answer')
-    },
-    {
-      question: t('faq.items.q4.question'),
-      answer: t('faq.items.q4.answer')
-    },
-    {
-      question: t('faq.items.q5.question'),
-      answer: t('faq.items.q5.answer')
-    }
-  ];
+  const faqs = ['q1', 'q2', 'q3', 'q4', 'q5'].map((id) => ({
+    question: t(`faq.items.${id}.question`),
+    answer: t(`faq.items.${id}.answer`)
+  }));
 
   return (
     <>
-
-
       <main id="top" tabIndex={-1}>
-        {/* Hero Section */}
         <section className="hero-section" id="hero">
-          <motion.div
-            style={{ y: isMobile || reducedMotion ? 0 : y }}
-            initial={{ opacity: 1, y: 0 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-            className="container"
-          >
-            <div className="hero-status-pill">
-              <span className="status-indicator-dot pulse"></span>
-              <span>{t('hero.status')}</span>
-            </div>
-
-            <h1 className="display-title">
-              Mohamed <br />
-              <span className="chrome-text">Azil</span>
-            </h1>
-
-            <p className="text-muted hero-desc">
-              {t('hero.description')}
-            </p>
-
-            <div className="hero-cta-group">
-              <a href="#projects" className="btn cursor-target" data-cursor-label="Explore">
-                {t('hero.explore')}
-              </a>
-              <a href="#reach-out" className="btn btn-outline cursor-target" data-cursor-label="Contact">
-                {t('hero.contact')} <ArrowUpRight size={18} style={{ marginLeft: '6px' }} />
-              </a>
-
-              {/* CV Download Dropdown */}
-              <div className="hero-cv-dropdown-wrapper">
-                <button
-                  type="button"
-                  className="btn btn-outline hero-cv-btn cursor-target"
-                  data-cursor-label="Resume"
-                  onClick={() => setCvDropdownOpen(!cvDropdownOpen)}
-                  aria-expanded={cvDropdownOpen}
-                >
-                  <Download size={16} />
-                  <span>{isFrench ? "Télécharger CV" : "Download CV"}</span>
-                  <ChevronDown size={14} style={{ transform: cvDropdownOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s ease' }} />
-                </button>
-                {cvDropdownOpen && (
-                  <div className="hero-cv-dropdown-menu">
-                    <a
-                      href="/CV_Mohamed_Azil_EN.pdf"
-                      download="CV_Mohamed_AZIL_EN.pdf"
-                      className="hero-cv-dropdown-item"
-                      onClick={() => setCvDropdownOpen(false)}
-                    >
-                      <span className="cv-item-lang">EN</span>
-                      <div className="cv-item-text">
-                        <strong>English Resume</strong>
-                        <small>PDF (Big Data &amp; AI)</small>
-                      </div>
-                      <Download size={14} />
-                    </a>
-                    <a
-                      href="/CV_Mohamed_Azil_FR.pdf"
-                      download="CV_Mohamed_AZIL_FR.pdf"
-                      className="hero-cv-dropdown-item"
-                      onClick={() => setCvDropdownOpen(false)}
-                    >
-                      <span className="cv-item-lang">FR</span>
-                      <div className="cv-item-text">
-                        <strong>CV Français</strong>
-                        <small>PDF (Officiel M2)</small>
-                      </div>
-                      <Download size={14} />
-                    </a>
-                  </div>
-                )}
+          <div className="container hero-layout">
+            <div className="hero-intro">
+              <div className="hero-status-pill">
+                <span className="status-indicator-dot pulse"></span>
+                <span>{t('hero.status')}</span>
               </div>
 
-              <a href="mailto:ailmohamed@outlook.com" className="btn btn-outline hero-email-btn">
-                <Mail size={16} /> ailmohamed@outlook.com
-              </a>
-            </div>
-          </motion.div>
+              <h1 className="display-title">
+                Mohamed <br />
+                <span className="chrome-text">Azil</span>
+              </h1>
 
-          <div style={{ position: 'absolute', bottom: '22px', left: '50%', transform: 'translateX(-50%)' }}>
-            <motion.a
-              href="#experiences"
-              animate={reducedMotion ? undefined : { y: [0, 6, 0] }}
-              transition={{ repeat: Infinity, duration: 2 }}
-              aria-label="Scroll down to Journey"
-            >
-              <ArrowDown size={28} className="text-muted scroll-down-arrow" aria-hidden="true" />
-            </motion.a>
+              <p className="text-muted hero-desc">{t('hero.description')}</p>
+
+              <div className="hero-cta-group">
+                <a href="#projects" className="btn cursor-target">{t('hero.explore')}</a>
+                <a href="#reach-out" className="btn btn-outline cursor-target">{t('hero.contact')}</a>
+                <a href={CV[lang].href} download={CV[lang].download} className="hero-cv-link cursor-target">
+                  <Download size={16} aria-hidden="true" /> {t('hero.cv')}
+                </a>
+              </div>
+            </div>
+
+            <nav className="hero-index" aria-label={t('hero.index_label')}>
+              <div className="hero-index-preview" aria-hidden="true">
+                {PROJECTS.map((project) => (
+                  <img key={project.id} src={project.image} alt="" loading="lazy" width={1056} height={594} className={previewId === project.id ? 'active' : ''} />
+                ))}
+              </div>
+              <ol>
+                {PROJECTS.map((project) => (
+                  <li key={project.id}>
+                    <Link
+                      {...projectLink(project.id)}
+                      className={previewId === project.id ? 'active' : ''}
+                      onPointerEnter={() => setPreviewId(project.id)}
+                      onFocus={() => setPreviewId(project.id)}
+                    >
+                      <strong>{t(`projects.items.${project.id}.title`)}</strong>
+                      <span>{t(`projects.items.${project.id}.tagline`)}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ol>
+            </nav>
           </div>
+
+          <a href="#experiences" className="hero-scroll" aria-label={t('hero.scroll')}>
+            <ArrowDown size={26} aria-hidden="true" />
+          </a>
         </section>
 
-
-        {/* 1. Experiences Section */}
         <section className="section" id="experiences">
           <div className="container">
-            <motion.div
-              className="section-header"
-              initial={{ opacity: 0, y: 28 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-40px" }}
-              transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-            >
-              <span className="section-eyebrow">{t('journey.eyebrow')}</span>
-              <h2 className="section-title">{t('journey.title')}</h2>
-              <p className="text-muted section-desc">
-                {t('journey.description')}
-              </p>
-            </motion.div>
+            <SectionHeader section="journey" />
 
-            {/* Filter Tabs */}
             <div className="timeline-filter-tabs">
               <button
                 type="button"
                 className={`timeline-tab-btn ${timelineFilter === 'all' ? 'active' : ''}`}
+                aria-pressed={timelineFilter === 'all'}
                 onClick={() => setTimelineFilter('all')}
               >
                 {t('journey.filters.all')} <span className="tab-count-pill">{journeyItems.length}</span>
@@ -648,16 +283,18 @@ export default function Home() {
               <button
                 type="button"
                 className={`timeline-tab-btn ${timelineFilter === 'education' ? 'active' : ''}`}
+                aria-pressed={timelineFilter === 'education'}
                 onClick={() => setTimelineFilter('education')}
               >
-                <GraduationCap size={16} /> {t('journey.filters.education')} ({educationCount})
+                <GraduationCap size={16} aria-hidden="true" /> {t('journey.filters.education')} ({educationCount})
               </button>
               <button
                 type="button"
                 className={`timeline-tab-btn ${timelineFilter === 'internship' ? 'active' : ''}`}
+                aria-pressed={timelineFilter === 'internship'}
                 onClick={() => setTimelineFilter('internship')}
               >
-                <Briefcase size={16} /> {t('journey.filters.internship')} ({internshipCount})
+                <Briefcase size={16} aria-hidden="true" /> {t('journey.filters.internship')} ({internshipCount})
               </button>
             </div>
 
@@ -700,200 +337,93 @@ export default function Home() {
                 ))}
               </AnimatePresence>
             </div>
-          </div>
-        </section>
 
-        {/* 2. Projects Section */}
-        <section className="section" id="projects" style={{ background: 'var(--accent-color)' }}>
-          <div className="container">
-            <motion.div
-              className="section-header"
-              initial={{ opacity: 0, y: 28 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-40px" }}
-              transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-            >
-              <span className="section-eyebrow">{t('projects.eyebrow')}</span>
-              <h2 className="section-title">{t('projects.title')}</h2>
-              <p className="text-muted section-desc">
-                {t('projects.description')}
-              </p>
-            </motion.div>
-
-            <div className="projects-grid">
-              {projects.map((proj, idx) => (
-                <motion.div
-                  key={proj.id}
-                  className={`project-card ${proj.featured ? 'featured' : ''}`}
-                  initial={{ opacity: 0, y: 32, scale: 0.98 }}
-                  whileInView={{ opacity: 1, y: 0, scale: 1 }}
-                  viewport={{ once: true, margin: "-40px" }}
-                  transition={{ duration: 0.52, delay: idx * 0.1, ease: [0.16, 1, 0.3, 1] }}
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      setActiveDemoProject(proj);
-                    }
-                  }}
-                >
-                  <div className="project-header">
-                    <div className="project-badges-group">
-                      <span className="project-badge">{proj.badge}</span>
-                      {proj.featured && (
-                        <span className="project-flagship-badge">
-                          ⭐ {isFrench ? 'Projet Phare' : 'Flagship'}
-                        </span>
-                      )}
-                    </div>
-                    <span className="project-index">0{idx + 1}</span>
-                  </div>
-
-                  {/* Video Demo Interactive Preview Banner */}
-                  <div
-                    className="project-demo-banner"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setActiveDemoProject(proj);
-                    }}
-                    title={t('projects.watch_demo')}
-                  >
-                    <img
-                      src={proj.demoPoster}
-                      alt={`${proj.title} Demo Poster`}
-                      className="project-demo-poster-img"
-                      loading="lazy"
-                      decoding="async"
-                    />
-                    <div className="project-demo-banner-overlay">
-                      <div className="project-demo-play-btn">
-                        <Play size={18} fill="currentColor" />
-                      </div>
-                      <span className="project-demo-banner-label">
-                        <Video size={13} />
-                        {t('projects.watch_demo')}
-                      </span>
-                    </div>
-                  </div>
-
-                  <h3 className="project-title">{proj.title}</h3>
-                  <p className="project-subtitle text-muted">{proj.subtitle}</p>
-                  <p className="project-description">{proj.description}</p>
-
-                  <div className="project-highlights">
-                    <Sparkles size={16} className="text-muted" style={{ flexShrink: 0 }} />
-                    <span className="text-muted" style={{ fontSize: '0.85rem' }}>{proj.highlights}</span>
-                  </div>
-
-                  <div className="tag-cluster" style={{ marginTop: '1.25rem' }}>
-                    {proj.tags.map((tag, tIdx) => (
-                      <span key={tIdx} className="tech-badge">{tag}</span>
-                    ))}
-                  </div>
-
-                  {/* Modern Engineering Actions */}
-                  <div className="project-card-actions">
-                    <button
-                      type="button"
-                      className="project-action-btn project-action-demo"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setActiveDemoProject(proj);
-                      }}
-                      title={t('projects.watch_demo')}
-                    >
-                      <Play size={14} fill="currentColor" />
-                      <span>{t('projects.watch_demo')}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      className="project-action-btn project-action-arch"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setActiveArchProject(proj);
-                      }}
-                      title={t('projects.view_architecture')}
-                    >
-                      <Cpu size={14} />
-                      <span>{t('projects.view_architecture')}</span>
-                    </button>
-
-                    <a
-                      href={proj.githubUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="project-action-btn project-action-github"
-                      onClick={(e) => e.stopPropagation()}
-                      title={t('projects.view_github')}
-                      aria-label={`${proj.title} GitHub`}
-                    >
-                      <GithubIcon size={16} />
-                      <ArrowUpRight size={13} />
-                    </a>
-                  </div>
-                </motion.div>
-              ))}
+            <div className="certifications">
+              <h3>{t('journey.certifications.title')}</h3>
+              <ul>
+                {CERTIFICATIONS.map(({ id, code }) => (
+                  <li key={id}>
+                    <Award size={20} aria-hidden="true" />
+                    <span>{t(`journey.certifications.${id}`)}</span>
+                    <span className="text-muted">{code}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
           </div>
         </section>
 
-        {/* 3. Skills & Compétences Section */}
+        <section className="section section-tinted" id="projects">
+          <div className="container">
+            <SectionHeader section="projects" />
+
+            <div className="projects-grid">
+              {PROJECTS.map((project, idx) => {
+                const key = `projects.items.${project.id}`;
+                const title = t(`${key}.title`);
+                return (
+                  <motion.article
+                    key={project.id}
+                    className={`project-card ${idx === 0 ? 'featured' : ''}`}
+                    initial={{ opacity: 0, y: 32 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, margin: '-40px' }}
+                    transition={{ duration: 0.52, delay: (idx % 2) * 0.08, ease: EASE }}
+                  >
+                    <div className="project-card-media">
+                      <img src={project.image} alt="" loading="lazy" decoding="async" width={1056} height={594} />
+                    </div>
+                    <div className="project-card-body">
+                      <p className="project-meta">{t(`${key}.badge`)} · {t(`${key}.team`)}</p>
+                      <h3 className="project-title">
+                        <Link {...projectLink(project.id)} className="project-card-link">{title}</Link>
+                      </h3>
+                      <p className="project-tagline">{t(`${key}.tagline`)}</p>
+                      <p className="project-description">{t(`${key}.description`)}</p>
+                      <ul className="tag-cluster" aria-label="Stack">
+                        {project.tags.slice(0, 4).map((tag) => <li key={tag} className="tech-badge">{tag}</li>)}
+                      </ul>
+                      <div className="project-card-footer">
+                        <span className="project-card-open" aria-hidden="true">{t('projects.open')} <ArrowUpRight size={16} /></span>
+                        <a href={project.githubUrl} target="_blank" rel="noreferrer" className="project-card-github" aria-label={t('projects.github_label', { name: title })} title={t('projects.github')}>
+                          <GithubIcon size={18} />
+                        </a>
+                      </div>
+                    </div>
+                  </motion.article>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
         <section className="section" id="skills">
           <div className="container">
-            <motion.div
-              className="section-header"
-              initial={{ opacity: 0, y: 28 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-40px" }}
-              transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-            >
-              <span className="section-eyebrow">{t('skills.eyebrow')}</span>
-              <h2 className="section-title">{t('skills.title')}</h2>
-              <p className="text-muted section-desc">
-                {t('skills.description')}
-              </p>
-            </motion.div>
+            <SectionHeader section="skills" />
 
             <div className="skills-grid">
               {skillGroups.map((group, idx) => (
                 <motion.div
-                  key={idx}
+                  key={group.title}
                   className="skill-category-card"
-                  initial={{ opacity: 0, y: 24, scale: 0.98 }}
-                  whileInView={{ opacity: 1, y: 0, scale: 1 }}
-                  viewport={{ once: true, margin: "-40px" }}
-                  transition={{ duration: 0.48, delay: idx * 0.07, ease: [0.16, 1, 0.3, 1] }}
+                  initial={{ opacity: 0, y: 24 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, margin: '-40px' }}
+                  transition={{ duration: 0.48, delay: (idx % 3) * 0.07, ease: EASE }}
                 >
                   <h3 className="skill-group-title">{group.title}</h3>
-                  <div className="tag-cluster" style={{ marginTop: '1rem' }}>
-                    {group.skills.map((skill, sIdx) => (
-                      <span key={sIdx} className="tech-badge">{skill}</span>
-                    ))}
-                  </div>
+                  <ul className="tag-cluster">
+                    {group.skills.map((skill) => <li key={skill} className="tech-badge">{skill}</li>)}
+                  </ul>
                 </motion.div>
               ))}
             </div>
           </div>
         </section>
 
-        {/* 4. FAQ Section */}
         <section className="section" id="faq">
-          <div className="container" style={{ maxWidth: '960px' }}>
-            <motion.div
-              className="section-header"
-              style={{ textAlign: 'center', margin: '0 auto 2.25rem auto' }}
-              initial={{ opacity: 0, y: 28 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-40px" }}
-              transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-            >
-              <span className="section-eyebrow">{t('faq.eyebrow')}</span>
-              <h2 className="section-title">{t('faq.title')}</h2>
-              <p className="text-muted section-desc" style={{ margin: '0 auto' }}>
-                {t('faq.description')}
-              </p>
-            </motion.div>
+          <div className="container container-narrow">
+            <SectionHeader section="faq" className="section-header-centered" />
 
             <div className="faq-accordion">
               {faqs.map((faq, idx) => {
@@ -959,176 +489,107 @@ export default function Home() {
           </div>
         </section>
 
-        {/* 5. Reach Out Section */}
-        <section className="section" id="reach-out" style={{ borderTop: '1px solid var(--border-color)' }}>
+        <section className="section section-bordered" id="reach-out">
           <div className="container">
-            <motion.div
-              className="section-header"
-              initial={{ opacity: 0, y: 28 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-40px" }}
-              transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-            >
-              <span className="section-eyebrow">{t('contact.eyebrow')}</span>
-              <h2 className="section-title">{t('contact.title')}</h2>
-              <p className="text-muted section-desc">
-                {t('contact.description')}
-              </p>
-            </motion.div>
+            <SectionHeader section="contact" />
 
             <div className="reachout-grid">
-              {/* Direct channels & info */}
-              <motion.div
-                className="reachout-channels"
-                initial={{ opacity: 0, y: 28 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-40px" }}
-                transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-              >
+              <div className="reachout-channels">
                 <div className="reachout-status-card">
                   <div className="status-indicator">
                     <span className="status-indicator-dot pulse"></span>
                     <span className="status-label">{t('contact.availability')}</span>
                   </div>
-                  <h3 style={{ fontSize: '1.25rem', marginTop: '0.5rem', marginBottom: '0.5rem' }}>
-                    {t('contact.statusTitle')}
-                  </h3>
-                  <p className="text-muted" style={{ fontSize: '0.9rem' }}>
-                    {t('contact.statusDesc')}
-                  </p>
+                  <h3 className="reachout-status-title">{t('contact.statusTitle')}</h3>
+                  <p className="text-muted">{t('contact.statusDesc')}</p>
                 </div>
 
                 <div className="contact-links-list">
                   <div className="contact-card">
-                    <div className="contact-card-icon">
-                      <Mail size={22} />
-                    </div>
+                    <div className="contact-card-icon"><Mail size={22} aria-hidden="true" /></div>
                     <div className="contact-card-content">
                       <span className="contact-card-label">{t('contact.emailLabel')}</span>
-                      <a href="mailto:ailmohamed@outlook.com" className="contact-card-val">
-                        ailmohamed@outlook.com
-                      </a>
+                      <a href={`mailto:${EMAIL}`} className="contact-card-val">{EMAIL}</a>
                     </div>
-                    <button
-                      onClick={handleCopyEmail}
-                      className="contact-action-btn"
-                      aria-label={t('contact.copyEmail')}
-                      title={copiedEmail ? t('contact.copied') : t('contact.copyEmail')}
-                    >
-                      {copiedEmail ? <Check size={16} /> : <Copy size={16} />}
+                    <button type="button" onClick={handleCopyEmail} className="contact-action-btn" aria-label={t('contact.copyEmail')} title={t('contact.copyEmail')}>
+                      {copiedEmail ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
                     </button>
-                  </div>
-
-                  {/* Personal Birth Date & Age Card */}
-                  <div className="contact-card">
-                    <div className="contact-card-icon">
-                      <Calendar size={22} />
-                    </div>
-                    <div className="contact-card-content">
-                      <span className="contact-card-label">{t('contact.birthLabel')}</span>
-                      <span className="contact-card-val">
-                        {t('contact.birthDate')}{' '}
-                        <span className="text-muted" style={{ fontSize: '0.85rem', fontWeight: 400 }}>
-                          • {userAge} {isFrench ? 'ans' : 'years old'}
-                        </span>
-                      </span>
-                    </div>
+                    <span className="sr-only" role="status">{copiedEmail ? t('contact.copied') : ''}</span>
                   </div>
 
                   <a
-                    href="tel:+212689448142"
+                    href={PHONE_HREF}
                     className="contact-card clickable"
                   >
-                    <div className="contact-card-icon">
-                      <Phone size={22} />
-                    </div>
+                    <div className="contact-card-icon"><Phone size={22} /></div>
                     <div className="contact-card-content">
                       <span className="contact-card-label">{t('contact.phoneLabel')}</span>
-                      <span className="contact-card-val">+212 689 448 142</span>
+                      <span className="contact-card-val">{PHONE}</span>
                     </div>
-                    <ArrowUpRight size={18} className="text-muted" />
+                    <ArrowUpRight size={18} className="text-muted" aria-hidden="true" />
                   </a>
 
                   <a
-                    href="https://www.linkedin.com/in/mohamed-azil-3b303b365/"
+                    href={LINKEDIN_URL}
                     target="_blank"
                     rel="noreferrer"
                     className="contact-card clickable"
                   >
-                    <div className="contact-card-icon">
-                      <LinkedinIcon size={22} />
-                    </div>
+                    <div className="contact-card-icon"><LinkedinIcon size={22} /></div>
                     <div className="contact-card-content">
                       <span className="contact-card-label">LinkedIn</span>
-                      <span className="contact-card-val">mohamed-azil-3b303b365</span>
+                      <span className="contact-card-val">mohamed-azil</span>
                     </div>
-                    <ArrowUpRight size={18} className="text-muted" />
+                    <ArrowUpRight size={18} className="text-muted" aria-hidden="true" />
                   </a>
 
                   <a
-                    href="https://github.com/Azil20"
+                    href={GITHUB_URL}
                     target="_blank"
                     rel="noreferrer"
                     className="contact-card clickable"
                   >
-                    <div className="contact-card-icon">
-                      <GithubIcon size={22} />
-                    </div>
+                    <div className="contact-card-icon"><GithubIcon size={22} /></div>
                     <div className="contact-card-content">
                       <span className="contact-card-label">GitHub</span>
                       <span className="contact-card-val">github.com/Azil20</span>
                     </div>
-                    <ArrowUpRight size={18} className="text-muted" />
+                    <ArrowUpRight size={18} className="text-muted" aria-hidden="true" />
                   </a>
 
-                  {/* Curriculum Vitae Download Card */}
                   <div className="contact-card">
-                    <div className="contact-card-icon">
-                      <Download size={22} />
-                    </div>
-                    <div className="contact-card-content" style={{ width: '100%' }}>
-                      <span className="contact-card-label">Curriculum Vitae</span>
-                      <div className="contact-cv-actions">
-                        <a
-                          href="/CV_Mohamed_Azil_EN.pdf"
-                          download="CV_Mohamed_AZIL_EN.pdf"
-                          className="contact-cv-badge-btn"
-                          title="Download English Resume (PDF)"
-                        >
-                          <Download size={13} />
-                          <span>English (PDF)</span>
-                        </a>
-                        <a
-                          href="/CV_Mohamed_Azil_FR.pdf"
-                          download="CV_Mohamed_AZIL_FR.pdf"
-                          className="contact-cv-badge-btn"
-                          title="Télécharger CV Français (PDF)"
-                        >
-                          <Download size={13} />
-                          <span>Français (PDF)</span>
-                        </a>
-                      </div>
+                    <div className="contact-card-icon"><Calendar size={22} aria-hidden="true" /></div>
+                    <div className="contact-card-content">
+                      <span className="contact-card-label">{t('contact.birthLabel')}</span>
+                      <span className="contact-card-val">{t('contact.birthDate')} · {t('contact.years', { age: getAge() })}</span>
                     </div>
                   </div>
 
+                  <div className="contact-card">
+                    <div className="contact-card-icon"><Download size={22} aria-hidden="true" /></div>
+                    <div className="contact-card-content">
+                      <span className="contact-card-label">{t('contact.cvLabel')}</span>
+                      <div className="contact-cv-actions">
+                        {(['en', 'fr'] as const).map((l) => (
+                          <a key={l} href={CV[l].href} download={CV[l].download} className="contact-cv-badge-btn">
+                            <Download size={13} aria-hidden="true" /> {t(`hero.cv_${l}`)} (PDF)
+                          </a>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
                 </div>
-              </motion.div>
+              </div>
 
-              {/* Interactive Contact Form */}
-              <motion.div
-                className="reachout-form-wrapper"
-                initial={{ opacity: 0, y: 28 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-40px" }}
-                transition={{ duration: 0.55, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
-              >
+              <div className="reachout-form-wrapper">
                 <form className="contact-form" onSubmit={handleSendMessage}>
                   <div className="form-group">
                     <label htmlFor="name" className="form-label">{t('contact.nameLabel')}</label>
                     <input
-                      type="text"
                       id="name"
+                      type="text"
                       required
+                      autoComplete="name"
                       className="form-input"
                       placeholder={t('contact.namePlaceholder')}
                       value={formState.name}
@@ -1139,9 +600,10 @@ export default function Home() {
                   <div className="form-group">
                     <label htmlFor="email" className="form-label">{t('contact.emailFieldLabel')}</label>
                     <input
-                      type="email"
                       id="email"
+                      type="email"
                       required
+                      autoComplete="email"
                       className="form-input"
                       placeholder={t('contact.emailPlaceholder')}
                       value={formState.email}
@@ -1152,8 +614,8 @@ export default function Home() {
                   <div className="form-group">
                     <label htmlFor="subject" className="form-label">{t('contact.subjectLabel')}</label>
                     <input
-                      type="text"
                       id="subject"
+                      type="text"
                       className="form-input"
                       placeholder={t('contact.subjectPlaceholder')}
                       value={formState.subject}
@@ -1165,7 +627,7 @@ export default function Home() {
                     <label htmlFor="message" className="form-label">{t('contact.messageLabel')}</label>
                     <textarea
                       id="message"
-                      rows={4}
+                      rows={5}
                       required
                       className="form-input"
                       placeholder={t('contact.messagePlaceholder')}
@@ -1174,291 +636,34 @@ export default function Home() {
                     />
                   </div>
 
-                  <button
-                    type="submit"
-                    className="btn form-submit-btn"
-                    disabled={formStatus === 'sending' || formStatus === 'success'}
-                  >
+                  <button type="submit" className="btn form-submit-btn" disabled={formStatus === 'sending'}>
                     {formStatus === 'sending' ? (
-                      <>
-                        <Loader2 size={18} className="animate-spin" style={{ marginRight: '8px' }} /> {t('contact.sending')}
-                      </>
-                    ) : formStatus === 'success' ? (
-                      <>
-                        <Check size={18} style={{ marginRight: '8px', color: '#22c55e' }} /> {t('contact.sentSuccess')}
-                      </>
+                      <><Loader2 size={18} className="animate-spin" aria-hidden="true" /> {t('contact.sending')}</>
                     ) : (
-                      <>
-                        <Send size={18} style={{ marginRight: '8px' }} /> {t('contact.sendBtn')}
-                      </>
+                      <><Send size={18} aria-hidden="true" /> {t('contact.sendBtn')}</>
                     )}
                   </button>
 
-                  {formStatus === 'error' && (
-                    <div className="form-status-alert error" style={{ marginTop: '0.85rem' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#ef4444', fontSize: '0.875rem' }}>
-                        <AlertCircle size={16} style={{ flexShrink: 0 }} />
-                        <span>{formErrorMsg || t('contact.sentError')}</span>
-                      </div>
-                      <a
-                        href={`mailto:ailmohamed@outlook.com?subject=${encodeURIComponent(formState.subject.trim() || 'Contact Portfolio Mohamed Azil')}&body=${encodeURIComponent(`De: ${formState.name.trim()} (${formState.email.trim()})\n\n${formState.message.trim()}`)}`}
-                        className="form-fallback-mailto-btn"
-                        target="_blank"
-                        rel="noreferrer"
-                        title={isFrench ? "Envoyer directement via votre application de messagerie" : "Send directly via your email client"}
-                      >
-                        <Mail size={14} />
-                        <span>{isFrench ? 'Envoyer directement par email (mailto)' : 'Send directly via email (mailto)'}</span>
-                      </a>
-                    </div>
-                  )}
+                  <div className="form-status" role="status">
+                    {formStatus === 'success' && (
+                      <p className="form-status-success"><Check size={18} aria-hidden="true" /> {t('contact.sentSuccess')}</p>
+                    )}
+                    {formStatus === 'error' && (
+                      <>
+                        <p className="form-status-error"><AlertCircle size={18} aria-hidden="true" /> {t('contact.sentError')}</p>
+                        <a href={mailtoFallback} className="btn btn-outline"><Mail size={16} aria-hidden="true" /> {t('contact.sendByEmail')}</a>
+                      </>
+                    )}
+                  </div>
                 </form>
-              </motion.div>
+              </div>
             </div>
           </div>
         </section>
-
-        {/* Engineering-Grade Footer matching image */}
-        <Footer />
       </main>
+      <Footer />
 
-      {/* Interactive System Architecture Modal */}
-      <AnimatePresence>
-        {activeArchProject && (
-          <motion.div
-            className="arch-modal-backdrop"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setActiveArchProject(null)}
-          >
-            <motion.div
-              className="arch-modal-dialog"
-              initial={{ scale: 0.94, opacity: 0, y: 25 }}
-              animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.94, opacity: 0, y: 25 }}
-              transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <button
-                className="arch-modal-close"
-                onClick={() => setActiveArchProject(null)}
-                aria-label={t('projects.close_architecture')}
-                title={t('projects.close_architecture')}
-              >
-                <X size={20} />
-              </button>
-
-              <div className="arch-modal-body">
-                <div className="arch-modal-header">
-                  <div className="arch-modal-meta">
-                    <span className="project-badge">{activeArchProject.badge}</span>
-                    <span className="text-muted" style={{ fontSize: '0.85rem' }}>
-                      • {t('projects.architecture_title')}
-                    </span>
-                  </div>
-                  <h2 className="arch-modal-title">{activeArchProject.title}</h2>
-                  <p className="arch-modal-subtitle">{activeArchProject.subtitle}</p>
-                </div>
-
-                {/* Architecture Overview */}
-                <div className="arch-modal-overview">
-                  <p>{activeArchProject.archOverview}</p>
-                </div>
-
-                {/* Engineering Highlights & Benchmarks */}
-                <div className="arch-section-heading">
-                  <Sparkles size={18} style={{ color: '#38bdf8' }} />
-                  <span>{t('projects.pillars_heading')}</span>
-                </div>
-                <div className="arch-pillars-grid">
-                  {activeArchProject.pillars.map((pil, pIdx) => (
-                    <div key={pIdx} className="arch-pillar-card">
-                      <div className="arch-pillar-val">{pil.val}</div>
-                      <div className="arch-pillar-label">{pil.label}</div>
-                      <div className="arch-pillar-desc">{pil.desc}</div>
-                    </div>
-                  ))}
-                </div>
-
-                {/* End-to-End Pipeline & Data Flow */}
-                <div className="arch-section-heading">
-                  <Layers size={18} style={{ color: '#38bdf8' }} />
-                  <span>{t('projects.pipeline_heading')}</span>
-                </div>
-                <div className="arch-pipeline-list">
-                  {activeArchProject.steps.map((step, sIdx) => (
-                    <div key={sIdx} className="arch-pipeline-step">
-                      <div className="arch-step-number">0{sIdx + 1}</div>
-                      <div className="arch-step-content">
-                        <h3 className="arch-step-title">{step.title}</h3>
-                        <p className="arch-step-desc">{step.desc}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                {/* Tech Stack Cluster */}
-                <div className="tag-cluster" style={{ marginTop: '1.5rem', marginBottom: '1.5rem' }}>
-                  {activeArchProject.tags.map((tag, tIdx) => (
-                    <span key={tIdx} className="tech-badge">{tag}</span>
-                  ))}
-                </div>
-
-                <div className="arch-modal-footer">
-                  <button
-                    type="button"
-                    className="btn btn-primary arch-switch-demo-btn"
-                    onClick={() => {
-                      const p = activeArchProject;
-                      setActiveArchProject(null);
-                      setActiveDemoProject(p);
-                    }}
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}
-                  >
-                    <Play size={16} fill="currentColor" />
-                    <span>{t('projects.watch_demo')}</span>
-                  </button>
-
-                  <a
-                    href={activeArchProject.githubUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="btn btn-outline"
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}
-                  >
-                    <GithubIcon size={16} />
-                    <span>{t('projects.view_github')}</span>
-                    <ArrowUpRight size={14} />
-                  </a>
-
-                  <button
-                    type="button"
-                    className="btn btn-outline"
-                    onClick={() => setActiveArchProject(null)}
-                  >
-                    {t('projects.close_architecture')}
-                  </button>
-                </div>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Interactive Video Demonstration Modal */}
-      <AnimatePresence>
-        {activeDemoProject && (
-          <motion.div
-            className="demo-modal-backdrop"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setActiveDemoProject(null)}
-          >
-            <motion.div
-              className="demo-modal-dialog"
-              initial={{ scale: 0.94, opacity: 0, y: 25 }}
-              animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.94, opacity: 0, y: 25 }}
-              transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <button
-                className="demo-modal-close"
-                onClick={() => setActiveDemoProject(null)}
-                aria-label={t('projects.close_demo')}
-                title={t('projects.close_demo')}
-              >
-                <X size={20} />
-              </button>
-
-              <div className="demo-modal-body">
-                <div className="demo-modal-header">
-                  <div className="demo-modal-meta">
-                    <span className="project-badge">{activeDemoProject.badge}</span>
-                    <span className="demo-live-badge">
-                      <span className="demo-live-dot" />
-                      {t('projects.demo_badge')}
-                    </span>
-                  </div>
-                  <h2 className="demo-modal-title">{activeDemoProject.title}</h2>
-                  <p className="demo-modal-subtitle">{activeDemoProject.subtitle}</p>
-                </div>
-
-                {/* Video Player Container */}
-                <div className="demo-player-container">
-                  <video
-                    key={activeDemoProject.id}
-                    src={activeDemoProject.demoVideo}
-                    poster={activeDemoProject.demoPoster}
-                    controls
-                    autoPlay
-                    muted
-                    playsInline
-                    className="demo-html5-video"
-                  >
-                    Your browser does not support HTML5 video.
-                  </video>
-                </div>
-
-                {/* Demonstration Highlights & Checkpoints */}
-                <div className="demo-keypoints-section">
-                  <div className="demo-keypoints-title">
-                    <Sparkles size={16} style={{ color: '#38bdf8' }} />
-                    <span>{t('projects.key_moments')}</span>
-                  </div>
-                  <div className="demo-keypoints-grid">
-                    {activeDemoProject.demoKeyPoints.map((point, pIdx) => (
-                      <div key={pIdx} className="demo-keypoint-item">
-                        <span className="demo-keypoint-dot" />
-                        <span className="demo-keypoint-text">{point}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Modal Footer with Actions */}
-                <div className="demo-modal-footer">
-                  <button
-                    type="button"
-                    className="btn btn-outline"
-                    onClick={() => {
-                      const p = activeDemoProject;
-                      setActiveDemoProject(null);
-                      setActiveArchProject(p);
-                    }}
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}
-                  >
-                    <Cpu size={16} />
-                    <span>{t('projects.view_architecture')}</span>
-                  </button>
-
-                  <a
-                    href={activeDemoProject.githubUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="btn btn-outline"
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}
-                  >
-                    <GithubIcon size={16} />
-                    <span>{t('projects.view_github')}</span>
-                    <ArrowUpRight size={14} />
-                  </a>
-
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    onClick={() => setActiveDemoProject(null)}
-                  >
-                    {t('projects.close_demo')}
-                  </button>
-                </div>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {openProject && <ProjectSheet key={openProject.id} project={openProject} onClose={closeProject} />}
     </>
   );
 }

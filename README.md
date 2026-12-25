@@ -1,32 +1,33 @@
-# React + TypeScript + Vite
+# Mohamed Azil's portfolio
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+The site at [medazil.dev](https://medazil.dev), in English and French. React, TypeScript and Vite, with a Three.js assistant called Med.
 
-Currently, two official plugins are available:
+## Run it
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```
+npm install
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Copy `.env.example` to `.env` first if you want live AI answers and the contact form. Without a key, Med uses built-in answers.
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Local site, including the chat function |
+| `npm test` | Tests for the chat function and built-in answers |
+| `npm run lint` | Lint |
+| `npm run build` | Type-check and build to `dist/` |
+
+## Where things are
+
+- `src/locales/en.json` and `fr.json`: all text. Keep the same keys in both.
+- `src/data/projects.ts`: project links, images, videos and video timestamps.
+- `src/data/profile.ts`: email, phone, CV files, certifications.
+- `api/chat.ts`: Med's server function and the facts Med may use. Update it when the site's facts change.
+
+## Deploy
+
+Vercel builds the site and serves `api/chat.ts` as a function. Set these there:
+
+- `AI_API_KEY`: Gemini key. Never give it a `VITE_` prefix, which is for values visitors may see.
+- `VITE_WEB3FORMS_ACCESS_KEY`: contact form key, public by design.
